@@ -1,0 +1,9 @@
+{
+  "module": {
+    "name": "utilsHar",
+    "type": "har",
+    "deviceTypes": [
+      "default"
+    ]
+  }
+}

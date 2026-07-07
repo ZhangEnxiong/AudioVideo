@@ -37,6 +37,10 @@
           ]
         }
       ]
+    },
+    {
+      "name": "utilsHar",
+      "srcPath": "./common/utilsHar"
     }
   ]
 }
