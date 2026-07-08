@@ -41,6 +41,10 @@
     {
       "name": "utilsHar",
       "srcPath": "./common/utilsHar"
+    },
+    {
+      "name": "LoginHar",
+      "srcPath": "./feature/LoginHar",
     }
   ]
 }
