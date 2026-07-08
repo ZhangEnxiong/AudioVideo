@@ -1,0 +1,27 @@
+{
+
+  "scanDir": [
+    "src/main/ets/View"
+  ],
+
+  "saveGeneratedFile": false,
+
+  "autoObfuscation": false,
+
+  "defaultPageTemplate": "./templates/defaultTemplate.ejs",
+
+  "customPageTemplate": [
+    {
+      "srcPath": [
+        "**/component/Home/**/*.ets"
+      ],
+      "templatePath": "templates/home_shopping_template.ejs"
+    },
+    {
+      "srcPath": [
+        "**/live/**/*.ets"
+      ],
+      "templatePath": "templates/live_template.ejs"
+    }
+  ]
+}
