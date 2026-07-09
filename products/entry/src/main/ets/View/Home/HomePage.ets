@@ -1,7 +1,9 @@
 import { HomeDataSourceInterface } from "../../Model/HomeModel/HomeDataSourceInterface"
 import { HomeVideoData } from "../../Model/HomeModel/HomeVideoData"
 import { HomeDataSource } from "../../ViewModel/HomeViewModel/HomeDataSource"
-import { classifyBar, followBar, recommendBar, topicBar } from "./TabBar"
+import { followPage } from "./followPage"
+import {  followBar, recommendBar, topicBar } from "./TabBar"
+import { topicPage } from "./topicPage"
 
 @Component
 export struct HomePage {
@@ -52,9 +54,12 @@ export struct HomePage {
           HomeContent({homeDataSource:this.homeDataSource})
         }.tabBar(recommendBar({ currentIndex: this.currentIndex })).backgroundColor($r('app.color.background_color'))
 
-        TabContent().tabBar(followBar({ currentIndex: this.currentIndex }))
-        TabContent().tabBar(classifyBar({ currentIndex: this.currentIndex }))
-        TabContent().tabBar(topicBar({ currentIndex: this.currentIndex }))
+        TabContent(){
+          followPage()
+        }.tabBar(followBar({ currentIndex: this.currentIndex })).padding({left:10,right:10})
+        TabContent(){
+          topicPage()
+        }.tabBar(topicBar({ currentIndex: this.currentIndex })).padding({left:10,right:10})
       }.animationDuration(50)
       .onChange((index) => {
         this.currentIndex = index

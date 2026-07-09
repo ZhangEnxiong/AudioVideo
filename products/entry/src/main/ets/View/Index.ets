@@ -1,5 +1,6 @@
 import { HMDefaultGlobalAnimator, HMNavigation, HMRouter, HMRouterMgr } from '@hadss/hmrouter';
 import { AttributeUpdater } from '@kit.ArkUI';
+import { HMRouterConfig } from '../common/HMRouterConfig';
 
 @Entry
 @Component
@@ -10,7 +11,7 @@ struct Index {
     Column(){
       // 使用HMNavigation容器
       HMNavigation({
-        navigationId: 'MainNavigation', homePageUrl: 'HomeView',
+        navigationId: 'MainNavigation', homePageUrl: HMRouterConfig.HOME_VIEW,
         options: {
           standardAnimator: HMDefaultGlobalAnimator.STANDARD_ANIMATOR,
           dialogAnimator: HMDefaultGlobalAnimator.DIALOG_ANIMATOR,

@@ -1,8 +1,10 @@
 import { HMRouter } from '@hadss/hmrouter';
+import { HMRouterConfig } from '../../common/HMRouterConfig';
 import { HomePage } from './HomePage';
-import { homeBar, myBar } from './TabBar';
+import { HotView } from './HotView';
+import { homeBar, hotBar, myBar } from './TabBar';
 
-@HMRouter({ pageUrl: "HomeView" })
+@HMRouter({ pageUrl: HMRouterConfig.HOME_VIEW })
 @Component
 export struct HomeView {
   @State currentIndex: number = 0
@@ -14,7 +16,8 @@ export struct HomeView {
       }.tabBar(homeBar({ currentIndex: this.currentIndex }))
 
       TabContent() {
-      }.tabBar('内容')
+        HotView()
+      }.tabBar(hotBar({ currentIndex: this.currentIndex }))
 
       TabContent() {
       }.tabBar(myBar({ currentIndex: this.currentIndex }))
