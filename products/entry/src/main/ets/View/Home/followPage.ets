@@ -1,0 +1,29 @@
+@Builder
+export function followPage(){
+  Column({space:5}){
+    Row({space:5}){
+      Image($r('app.media.startIcon')).width(40).height(40).borderRadius(20).clip(true)
+      Column(){
+        Text("123")
+        Text("123")
+      }
+    }.width('100%')
+    List({space:10}){
+      ListItem(){
+        Image($r('app.media.startIcon')).width('100%').height('100%')
+      }.width(130).height(100)
+      ListItem(){
+        Image($r('app.media.startIcon')).width('100%').height('100%')
+      }.width(130).height(100)
+      ListItem(){
+        Image($r('app.media.startIcon')).width('100%').height('100%')
+      }.width(130).height(100)
+      ListItem(){
+        Image($r('app.media.startIcon')).width('100%').height('100%')
+      }.width(130).height(100)
+      ListItem(){
+        Image($r('app.media.startIcon')).width('100%').height('100%')
+      }.width(130).height(100)
+    }.listDirection(Axis.Horizontal)
+  }
+}

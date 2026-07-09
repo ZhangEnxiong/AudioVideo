@@ -13,24 +13,41 @@
       "value": "音视频"
     },
     {
-      "name": "reeson",
-      "value": "获取写权限"
+      "name": "home_bar",
+      "value": "首页"
     },
     {
-      "name": "reeson_write",
-      "value": "写权限"
+      "name": "discover_bar",
+      "value": "发现"
     },
     {
-      "name": "reeson_read",
-      "value": "读权限"
+      "name": "hot_bar",
+      "value": "热门"
     },
     {
-      "name": "reeson_camera",
-      "value": "相机权限"
+      "name": "home_bar_recommend",
+      "value": "推荐"
     },
     {
-      "name": "reeson_microphone",
-      "value": "麦克风权限"
+      "name": "home_bar_follow",
+      "value": "关注"
+    },
+    {
+      "name": "home_bar_classify",
+      "value": "分类"
+    },
+    {
+      "name": "home_bar_topic",
+      "value": "主题"
+    },{
+      "name": "hot_weekly_bar",
+      "value": "周排行"
+    },{
+      "name": "hot_monthly_bar",
+      "value": "月排行"
+    },{
+      "name": "hot_overall_bar",
+      "value": "总排行"
     }
   ]
 }

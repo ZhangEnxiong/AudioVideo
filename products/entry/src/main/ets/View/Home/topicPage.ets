@@ -1,0 +1,23 @@
+@Builder
+export function topicPage(){
+  List({space:10}){
+    ListItem(){
+      Image($r('app.media.startIcon')).width('100%').height(140).borderRadius(5)
+    }
+    ListItem(){
+      Image($r('app.media.startIcon')).width('100%').height(140).borderRadius(5)
+    }
+    ListItem(){
+      Image($r('app.media.startIcon')).width('100%').height(140).borderRadius(5)
+    }
+    ListItem(){
+      Image($r('app.media.startIcon')).width('100%').height(140).borderRadius(5)
+    }
+    ListItem(){
+      Image($r('app.media.startIcon')).width('100%').height(140).borderRadius(5)
+    }
+    ListItem(){
+      Image($r('app.media.startIcon')).width('100%').height(140).borderRadius(5)
+    }
+  }.scrollBar(BarState.Off)
+}
