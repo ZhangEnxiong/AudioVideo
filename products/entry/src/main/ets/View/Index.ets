@@ -10,7 +10,7 @@ struct Index {
     Column(){
       // 使用HMNavigation容器
       HMNavigation({
-        navigationId: 'MainNavigation', homePageUrl: 'pageTwo',
+        navigationId: 'MainNavigation', homePageUrl: 'HomeView',
         options: {
           standardAnimator: HMDefaultGlobalAnimator.STANDARD_ANIMATOR,
           dialogAnimator: HMDefaultGlobalAnimator.DIALOG_ANIMATOR,

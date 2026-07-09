@@ -3,6 +3,18 @@
     {
       "name": "start_window_background",
       "value": "#FFFFFF"
+    },
+    {
+      "name": "blibli_clicked",
+      "value": "#FB7299"
+    },
+    {
+      "name": "blibli_not_clicked",
+      "value": "#8a8a8a"
+    },
+    {
+      "name": "background_color",
+      "value": "#fff1f3f5"
     }
   ]
 }

@@ -11,6 +11,26 @@
     {
       "name": "EntryAbility_label",
       "value": "音视频"
+    },
+    {
+      "name": "home_bar",
+      "value": "首页"
+    },
+    {
+      "name": "home_bar_recommend",
+      "value": "推荐"
+    },
+    {
+      "name": "home_bar_follow",
+      "value": "关注"
+    },
+    {
+      "name": "home_bar_classify",
+      "value": "分类"
+    },
+    {
+      "name": "home_bar_topic",
+      "value": "话题"
     }
   ]
 }
