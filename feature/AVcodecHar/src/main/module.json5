@@ -1,6 +1,6 @@
 {
   "module": {
-    "name": "LoginHar",
+    "name": "AVcodecHar",
     "type": "har",
     "deviceTypes": [
       "default",

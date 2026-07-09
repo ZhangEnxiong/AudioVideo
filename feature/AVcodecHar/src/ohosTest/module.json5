@@ -1,6 +1,6 @@
 {
   "module": {
-    "name": "LoginHar_test",
+    "name": "AVcodecHar_test",
     "type": "feature",
     "deviceTypes": [
       "default",

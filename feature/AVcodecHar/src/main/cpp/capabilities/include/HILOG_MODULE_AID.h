@@ -1,0 +1,10 @@
+
+
+#ifndef AUDIOVIDEO_HILOG_MODULE_AID_H
+#define AUDIOVIDEO_HILOG_MODULE_AID_H
+
+class HILOG_MODULE_AID {
+
+};
+
+#endif

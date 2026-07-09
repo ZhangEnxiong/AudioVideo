@@ -43,8 +43,8 @@
       "srcPath": "./common/utilsHar"
     },
     {
-      "name": "LoginHar",
-      "srcPath": "./feature/LoginHar",
+      "name": "AVcodecHar",
+      "srcPath": "./feature/AVcodecHar"
     }
   ]
 }

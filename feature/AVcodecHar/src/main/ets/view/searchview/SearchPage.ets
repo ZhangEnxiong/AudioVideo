@@ -1,12 +1,6 @@
-import { hilog } from '@kit.PerformanceAnalysisKit';
-import testNapi from 'libloginhar.so';
-import App from '@system.app';
-
-const DOMAIN = 0x0000;
-
 @Entry
 @Component
-export struct MainPage {
+export struct SearchPage {
   @State message: string = 'Hello World';
   @State isExpanded: boolean = false;
   @State maxLine: number = 2;
@@ -91,7 +85,7 @@ export struct MainPage {
           Row() {
             Image(this.isExpanded ? $r('app.media.icon_yanjing_xianshi') : $r('app.media.icon_yanjing_yinchang'))
               .width(20)
-              // .fontColor('#1E1F22')
+              // fontColor('#1E1F22')
           }
           .onClick(() => {
             this.isExpanded = !this.isExpanded;
