@@ -1,0 +1,317 @@
+#include "../include/video_decoder.h"
+#include <hilog/log.h>
+#include <multimedia/player_framework/native_avbuffer.h>
+#include <multimedia/player_framework/native_avcodec_base.h>
+#include <multimedia/player_framework/native_avcodec_videodecoder.h>
+#include <unistd.h>
+#include <cstring>
+#include <string>
+#include <queue>
+#include <condition_variable>
+
+#undef LOG_TAG
+#define LOG_TAG "VideoDecoder"
+#define LOGI(...) OH_LOG_Print(LOG_APP, LOG_INFO, 0xFF00, LOG_TAG, __VA_ARGS__)
+#define LOGE(...) OH_LOG_Print(LOG_APP, LOG_ERROR, 0xFF00, LOG_TAG, __VA_ARGS__)
+
+// ============ 输入buffer队列（回调 -> 解码线程） ============
+struct InputBufferInfo {
+    uint32_t index;
+    OH_AVBuffer *buffer;
+};
+
+static std::queue<InputBufferInfo> g_inputQueue;
+static std::mutex g_inputMutex;
+static std::condition_variable g_inputCond;
+
+// ============ 回调函数 ============
+
+// todo 输入buffer可用：放入队列，由解码线程消费
+static void OnNeedInputBuffer(OH_AVCodec *codec, uint32_t index, OH_AVBuffer *buffer, void *userData) {
+    
+    // todo 存的是不同的帧对应不同的buffer
+    g_inputQueue.push({index, buffer});
+    g_inputCond.notify_one();
+}
+
+// 输出buffer可用：Surface模式直接送显
+static void OnNewOutputBuffer(OH_AVCodec *codec, uint32_t index, OH_AVBuffer *buffer, void *userData) {
+    if (codec == nullptr || buffer == nullptr) {
+        LOGE("OnNewOutputBuffer: invalid codec or buffer");
+        return;
+    }
+    OH_AVErrCode ret = OH_VideoDecoder_RenderOutputBuffer(codec, index);
+    if (ret != AV_ERR_OK) {
+        LOGE("RenderOutputBuffer failed: %{public}d", ret);
+    }
+}
+
+// 错误回调
+static void OnError(OH_AVCodec *codec, int32_t errorCode, void *userData) {
+    LOGE("Decoder error: %{public}d", errorCode);
+}
+
+// 格式变更回调
+static void OnStreamChanged(OH_AVCodec *codec, OH_AVFormat *format, void *userData) {
+    LOGI("Stream format changed");
+}
+
+// ============ VideoDecoder 实现 ============
+
+VideoDecoder::~VideoDecoder() {
+    Stop();
+}
+// todo 开启视频播放功能
+void VideoDecoder::Start(const char *uri, OHNativeWindow *window) {
+    window_ = window;
+
+    // todo 1. 通过 URI 创建 AVSource（支持 HTTP 渐进式流播放 MP4）创建资源
+    source_ = OH_AVSource_CreateWithURI(const_cast<char *>(uri));
+    if (!source_) {
+        LOGE("Failed to create AVSource with URI: %{public}s", uri);
+        return;
+    }
+    // todo 基于AVSource资源创建解复用器，可以用于分离媒体数据(如：视频轨道流，音频轨道流，字幕轨道流...)
+    demuxer_ = OH_AVDemuxer_CreateWithSource(source_);
+    if (!demuxer_) {
+        LOGE("Failed to create AVDemuxer");
+        return;
+    }
+
+    // todo 2. OH_AVSource_GetSourceFormat 是获取媒体轨道元数据的关键 API，用于识别轨道类型和获取解码必需信息
+    OH_AVFormat *sourceFormat = OH_AVSource_GetSourceFormat(source_);
+    // todo 当前轨道个数
+    int32_t trackCount = 0;
+    // todo 获取当前资源的轨道数量
+    OH_AVFormat_GetIntValue(sourceFormat, OH_MD_KEY_TRACK_COUNT, &trackCount);
+    // todo 获取视频轨道时长（微秒）,当作AVPlayer中的duration
+    OH_AVFormat_GetLongValue(sourceFormat, OH_MD_KEY_DURATION, &durationUs_);
+            
+    NotifyProgress();
+    OH_AVFormat_Destroy(sourceFormat);
+
+    int32_t width = 0, height = 0;
+    // todo 原始 MIME 字符串（如 "video/avc"）
+    const char *mimeRaw = nullptr;
+    // todo 将 mimeRaw 转换为 C++ 的 std::string，方便字符串操作
+    std::string mimeStr;
+    // todo videoTrackFormat：指向找到的视频轨道的格式对象（包含 SPS/PPS 等解码必需信息）
+    OH_AVFormat *videoTrackFormat = nullptr;
+
+    for (int32_t i = 0; i < trackCount; i++) {
+        // todo 用于获取媒体源中指定索引的轨道格式信息
+        OH_AVFormat *trackFormat = OH_AVSource_GetTrackFormat(source_, i);
+        int32_t trackType = 0;
+        // todo 获取轨道类型，1 表示视频轨道
+        OH_AVFormat_GetIntValue(trackFormat, OH_MD_KEY_TRACK_TYPE, &trackType);
+
+        if (trackType == MEDIA_TYPE_VID) {
+            videoTrackIndex_ = i;
+            // todo 获取轨道的 MIME 字符串（如 "video/avc"）
+            OH_AVFormat_GetStringValue(trackFormat, OH_MD_KEY_CODEC_MIME, &mimeRaw);
+            if (mimeRaw != nullptr) {
+                mimeStr = std::string(mimeRaw);  // 在trackFormat销毁前拷贝mime字符串
+            }
+            // todo 获取视频轨道的宽度和高度
+            OH_AVFormat_GetIntValue(trackFormat, OH_MD_KEY_WIDTH, &width);
+            OH_AVFormat_GetIntValue(trackFormat, OH_MD_KEY_HEIGHT, &height);
+            LOGI("Video track: index=%{public}d, mime=%{public}s, %{public}dx%{public}d, duration=%{public}lld ms",
+                 i, mimeStr.c_str(), width, height, (long long)(durationUs_ / 1000));
+            // 时长就绪，立即回调通知前端
+            // todo 保留视频轨道信息
+            videoTrackFormat = trackFormat;  // 保留，Configure时需要SPS/PPS等codec-specific data
+            break;
+        }
+        OH_AVFormat_Destroy(trackFormat);
+    }
+
+    if (videoTrackIndex_ < 0 || mimeStr.empty()) {
+        LOGE("No video track found or invalid mime");
+        if (videoTrackFormat) OH_AVFormat_Destroy(videoTrackFormat);
+        return;
+    }
+    
+    // todo 解复用器和解码器：（解复用器用于分离轨道，选择指定的轨道，解码器用于：将选择的轨道进行解码操作）
+    
+    
+    // todo OH_AVDemuxer_SelectTrackByID 用于通过轨道 ID 选择指定的轨道。选择后，解复用器（Demuxer）只会从该轨道读取数据
+    OH_AVDemuxer_SelectTrackByID(demuxer_, videoTrackIndex_);
+
+    // todo 用于根据 MIME 类型创建视频解码器实例
+    decoder_ = OH_VideoDecoder_CreateByMime(mimeStr.c_str());
+    if (!decoder_) {
+        LOGE("Failed to create decoder for mime: %{public}s", mimeStr.c_str());
+        if (videoTrackFormat) OH_AVFormat_Destroy(videoTrackFormat);
+        return;
+    }
+
+    // todo OH_AVFormat_SetIntValue 用于向 OH_AVFormat 对象中设置整数值。在你的代码中，它用于配置解码参数，如设置解码后的像素格式为 NV12(视频渲染、GPU)
+    OH_AVFormat_SetIntValue(videoTrackFormat, OH_MD_KEY_PIXEL_FORMAT, AV_PIXEL_FORMAT_NV12);
+    // todo OH_VideoDecoder_Configure 用于配置解码器参数。它告诉解码器：输入格式是什么、输出格式是什么、分辨率多少、SPS/PPS 等解码必需参数。配置成功后解码器才能正常工作。
+    OH_AVErrCode ret = OH_VideoDecoder_Configure(decoder_, videoTrackFormat);
+    OH_AVFormat_Destroy(videoTrackFormat);  // Configure完成后销毁
+    videoTrackFormat = nullptr;
+    if (ret != AV_ERR_OK) {
+        LOGE("Configure failed: %{public}d", ret);
+        return;
+    }
+
+    // 3. 用于将解码器绑定到渲染窗口（Surface）。设置后，解码器解码完成的视频帧会直接渲染到这个 Surface 上显示
+    ret = OH_VideoDecoder_SetSurface(decoder_, window_);
+    if (ret != AV_ERR_OK) {
+        LOGE("SetSurface failed: %{public}d", ret);
+        return;
+    }
+    // todo 回调函数	             触发时机	        作用	    你的项目用了吗？
+    // todo OnNeedInputBuffer	解码器需要输入数据	 送入编码数据	✅ 用了
+    // todo OnNewOutputBuffer	解码完成一帧	    渲染输出帧	✅ 用了
+    // todo OnError	            发生错误	       错误处理	    ✅ 用了
+    // todo OnStreamChanged	    流参数变化	  处理分辨率变化等	❌ 未用
+    OH_AVCodecCallback callback = {OnError, OnStreamChanged, OnNeedInputBuffer, OnNewOutputBuffer};
+    ret = OH_VideoDecoder_RegisterCallback(decoder_, callback, this);
+    if (ret != AV_ERR_OK) {
+        LOGE("RegisterCallback failed: %{public}d", ret);
+        return;
+    }
+
+    // todo 解码器进入就绪阶段
+    ret = OH_VideoDecoder_Prepare(decoder_);
+    if (ret != AV_ERR_OK) {
+        LOGE("Prepare failed: %{public}d", ret);
+        return;
+    }
+
+   
+    isRunning_ = true;
+    
+    
+    
+    
+    // todo 创建并启动一个新线程来执行视频解码任务
+    decodeThread_ = std::thread(&VideoDecoder::DecodeLoop, this);
+
+    ret = OH_VideoDecoder_Start(decoder_);
+    
+    
+    
+    
+    
+    
+    if (ret != AV_ERR_OK) {
+        LOGE("Start failed: %{public}d", ret);
+        isRunning_ = false;
+        g_inputCond.notify_all();
+        if (decodeThread_.joinable()) {
+            decodeThread_.join();
+        }
+        return;
+    }
+
+    LOGI("VideoDecoder started");
+}
+
+void VideoDecoder::Stop() {
+    isRunning_ = false;
+    currentPositionUs_.store(0, std::memory_order_relaxed);
+    lastNotifiedDurationMs_ = 0;  // 重置时长通知状态，下次播放重新通知
+    g_inputCond.notify_all();
+    if (decodeThread_.joinable()) {
+        decodeThread_.join();
+    }
+    // 清空全局输入队列，防止残留旧buffer指针
+    {
+        std::lock_guard<std::mutex> lock(g_inputMutex);
+        std::queue<InputBufferInfo> emptyQueue;
+        std::swap(g_inputQueue, emptyQueue);
+    }
+    if (decoder_) {
+        OH_VideoDecoder_Stop(decoder_);
+        OH_VideoDecoder_Destroy(decoder_);
+        decoder_ = nullptr;
+    }
+    if (demuxer_) {
+        OH_AVDemuxer_Destroy(demuxer_);
+        demuxer_ = nullptr;
+    }
+    if (source_) {
+        OH_AVSource_Destroy(source_);
+        source_ = nullptr;
+    }
+}
+
+void VideoDecoder::DecodeLoop() {
+    while (isRunning_) {
+        // 等待输入buffer可用
+        InputBufferInfo bufferInfo;
+        {
+            std::unique_lock<std::mutex> lock(g_inputMutex);
+            g_inputCond.wait(lock, [this]() {
+                return !g_inputQueue.empty() || !isRunning_;
+            });
+            if (!isRunning_) break;
+            bufferInfo = g_inputQueue.front();
+            g_inputQueue.pop();
+        }
+
+        // 从解复用器提取视频 buffer
+        OH_AVErrCode ret = OH_AVDemuxer_ReadSampleBuffer(demuxer_, videoTrackIndex_, bufferInfo.buffer);
+        if (ret != AV_ERR_OK) {
+            // 读完了，发送EOS
+            LOGI("Demux complete, sending EOS");
+            OH_AVCodecBufferAttr eosAttr = {0, 0, 0, AVCODEC_BUFFER_FLAGS_EOS};
+            OH_AVBuffer_SetBufferAttr(bufferInfo.buffer, &eosAttr);
+            OH_VideoDecoder_PushInputBuffer(decoder_, bufferInfo.index);
+            break;
+        }
+
+        // 更新当前播放位置（从 buffer 的 PTS 获取）
+        OH_AVCodecBufferAttr attr;
+        if (OH_AVBuffer_GetBufferAttr(bufferInfo.buffer, &attr) == AV_ERR_OK) {
+            LOGI("Input frame PTS: %{public}lld us", (long long)attr.pts);  // 诊断日志
+            currentPositionUs_.store(attr.pts, std::memory_order_relaxed);
+            // 位置更新后通知前端（内部带200ms节流）
+            NotifyProgress();
+        }
+
+        // 将填充好的buffer送入解码器
+        ret = OH_VideoDecoder_PushInputBuffer(decoder_, bufferInfo.index);
+        if (ret != AV_ERR_OK) {
+            LOGE("PushInputBuffer failed: %{public}d", ret);
+            break;
+        }
+    }
+
+    LOGI("DecodeLoop exit");
+}
+
+int64_t VideoDecoder::GetDurationMs() const {
+    return durationUs_ / 1000;
+}
+
+int64_t VideoDecoder::GetCurrentPositionMs() const {
+    return currentPositionUs_.load(std::memory_order_relaxed) / 1000;
+}
+
+void VideoDecoder::SetProgressCallback(ProgressCallback cb) {
+    progressCallback_ = std::move(cb);
+}
+
+void VideoDecoder::NotifyProgress() {
+    if (!progressCallback_) return;
+
+    int64_t durationMs = durationUs_ / 1000;
+    int64_t positionMs = currentPositionUs_.load(std::memory_order_relaxed) / 1000;
+
+    // duration 发生变化时立即回调（网络视频元数据可能延迟加载）
+    bool durationChanged = (durationMs != lastNotifiedDurationMs_);
+
+    auto now = std::chrono::steady_clock::now();
+    auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - lastCallbackTime_);
+
+    // 节流策略：duration变化立即回调，否则至少间隔200ms
+    if (durationChanged || elapsed.count() >= 200) {
+        lastCallbackTime_ = now;
+        lastNotifiedDurationMs_ = durationMs;
+        progressCallback_(durationMs, positionMs);
+    }
+}
