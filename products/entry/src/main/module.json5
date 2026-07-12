@@ -17,6 +17,9 @@
     "deliveryWithInstall": true,
     "installationFree": false,
     "pages": "$profile:main_pages",
+//    "dependencies": [
+//      "avcodechar": "file:../../feature/AVcodecHar"
+//    ],
     "abilities": [
       {
         "name": "EntryAbility",

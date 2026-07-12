@@ -14,7 +14,9 @@ set(NATIVERENDER_ROOT_PATH ${CMAKE_CURRENT_SOURCE_DIR})
 
 # 将原生渲染器根路径及其 include 子目录添加到头文件搜索路径中
  include_directories(${NATIVERENDER_ROOT_PATH}
-                      ${NATIVERENDER_ROOT_PATH}/include)
+                      ${NATIVERENDER_ROOT_PATH}/include
+                      ${NATIVERENDER_ROOT_PATH}/../capabilities/include
+                      ${NATIVERENDER_ROOT_PATH}/../capabilities/src)
 
 # 创建一个名为 loginhar的共享库（动态链接库）
 add_library(
@@ -23,17 +25,12 @@ add_library(
              # 库类型：SHARED 动态库 .so
             SHARED
             #源码
-            napi_init.cpp HILOG_MODULE_AID.cpp  napi_property_desc.cpp ImageSource.cpp)
-#  链接库
-target_link_libraries(loginhar PUBLIC libace_napi.z.so libhilog_ndk.z.so libimage_source.so libpixelmap.so)
-# 鸿蒙音视频系统库
-target_link_libraries(loginhar PUBLIC libavformat.z.so libavcodec.z.so libavutil.z.so)
-# 图形渲染（Surface/Canvas）
-target_link_libraries(loginhar PUBLIC libgraphic_ndk.z.so libfoundation_aaclite_ndk.z.so)
-# 音频播放（OHAudio）
-target_link_libraries(loginhar PUBLIC libaudio_ndk.z.so)
-# 文件/随机访问（fd 操作）
-target_link_libraries(loginhar PUBLIC libace.z.so)
+            NAPI_init/napi_init.cpp ../capabilities/src/HILOG_MODULE_AID.cpp ../capabilities/src/napi_property_desc.cpp ../capabilities/src/ImageSource.cpp  ../capabilities/src/video_decoder.cpp)
+# 链接鸿蒙系统原生媒体库（系统内置，DevEco SDK 自带）
+target_link_libraries(loginhar PUBLIC native_media_codecbase native_media_core native_media_venc native_media_vdec native_media_avsource native_media_avdemuxer)
+# 链接 NAPI/系统基础库（添加 native_window 用于视频渲染）
+target_link_libraries(loginhar PUBLIC ace_napi.z hilog_ndk.z image_source pixelmap native_window)
+
 
 #  编译选项
 #指定全局 C++ 语言标准为 C++17

@@ -24,10 +24,17 @@ export enum CallbackType {
   RESULT = 2,
   FRAME = 3
 }
-
-// 音视频工具类
-// 基于鸿蒙 AVDemuxer + AVCodec + OHAudio 的完整播放器
-export namespace videoTool {
-
-}
-
+//  todo    视频播放测试
+// todo 健康检查：构造 -> Stop() -> 析构，验证 VideoDecoder 类基本可用：@returns "VideoDecoder OK" 或异常信息
+export function videoDecoderHealthCheck(): string;
+// todo 完整播放测试：创建 VideoDecoder -> Start(uri) -> Stop()
+export function videoDecoderTestStartStop(uri: string, surfaceId: number): string;
+// todo 启动视频播放（长期运行，不自动 Stop）
+// surfaceId 支持 number 或 string 类型（string 避免大整数精度损失）
+export function videoDecoderStart(uri: string, surfaceId?: number | string): string;
+// todo 停止并释放视频播放器
+export function videoDecoderStop(): string;
+// todo 获取视频总时长（毫秒）
+export function videoDecoderGetDuration(): number;
+// todo 获取当前播放位置（毫秒）
+export function videoDecoderGetPosition(): number;

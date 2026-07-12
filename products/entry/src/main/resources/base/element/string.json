@@ -48,6 +48,25 @@
     },{
       "name": "hot_overall_bar",
       "value": "总排行"
+    },{
+      "name": "reeson",
+      "value": "获取写权限"
+    },
+    {
+      "name": "reeson_write",
+      "value": "写权限"
+    },
+    {
+      "name": "reeson_read",
+      "value": "读权限"
+    },
+    {
+      "name": "reeson_camera",
+      "value": "相机权限"
+    },
+    {
+      "name": "reeson_microphone",
+      "value": "麦克风权限"
     }
   ]
 }

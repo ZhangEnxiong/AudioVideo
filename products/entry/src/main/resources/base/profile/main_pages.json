@@ -1,5 +1,6 @@
 {
   "src": [
-    "View/Index"
+    "View/Index",
+    "page/VideoTestPage"
   ]
 }

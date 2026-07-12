@@ -1,4 +1,4 @@
-#include "capabilities/include/ImageSourceH.h"
+#include "../include/ImageSourceH.h"
 
 ImageSourceNative ImageSourceNative::imageSourceNative_;
 napi_value ImageSourceNative::GetJsResult(napi_env env, int result){

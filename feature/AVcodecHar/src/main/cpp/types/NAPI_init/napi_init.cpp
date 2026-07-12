@@ -1,25 +1,25 @@
-#include "capabilities/include/ImageSourceH.h"
+#include "../capabilities/include/ImageSourceH.h"
+#include "../capabilities/include/video_decoder.h"
 #include "napi/native_api.h"
+//#include <OH_NativeWindow.h>
 #include <string>
 #include <hilog/log.h>
 #include <multimedia/image_framework/image/image_source_native.h>
 #include <multimedia/image_framework/image/image_common.h>
 #include <multimedia/image_framework/image/pixelmap_native.h>
 
-
 const int MAX_STRING_LENGTH = 1024;
 static ImageSourceNative *g_thisImageSource = ImageSourceNative::GetInstance();
 
-// todo 获取解码能力范围。
+
+// todo 图像解码相关
+// 获取解码能力范围
 napi_value GetSupportedFormats(napi_env env) {
     Image_MimeType *mimeType = nullptr;
     size_t length = 0;
     Image_ErrorCode errCode = OH_ImageSourceNative_GetSupportedFormats(&mimeType, &length);
     if (errCode != IMAGE_SUCCESS) {
-        OH_LOG_ERROR(LOG_APP,
-                     "OH_ImageSourceNative_GetSupportedFormats failed, "
-                     "errCode: %{public}d.",
-                     errCode);
+        OH_LOG_ERROR(LOG_APP, "OH_ImageSourceNative_GetSupportedFormats failed, errCode: %{public}d.", errCode);
         return ImageSourceNative::GetInstance()->GetJsResult(env, errCode);
     }
     for (size_t count = 0; count < length; count++) {
@@ -28,7 +28,7 @@ napi_value GetSupportedFormats(napi_env env) {
     return ImageSourceNative::GetInstance()->GetJsResult(env, errCode);
 }
 
-// todo 创建ImageSource实例。
+// 创建ImageSource实例
 napi_value CreateImageSource(napi_env env, napi_callback_info info) {
     GetSupportedFormats(env);
     napi_value argValue[1] = {nullptr};
@@ -45,7 +45,8 @@ napi_value CreateImageSource(napi_env env, napi_callback_info info) {
     Image_ErrorCode errCode = OH_ImageSourceNative_CreateFromUri(name, nameSize, &(g_thisImageSource->source));
     return g_thisImageSource->ReturnErrorCode(env, errCode, "OH_ImageSourceNative_CreateFromUri");
 }
-// todo 通过图片解码参数创建PixelMap对象。
+
+// 通过图片解码参数创建PixelMap对象
 napi_value CreatePixelMap(napi_env env, napi_callback_info info) {
     CreateImageSource(env, info);
     OH_DecodingOptions *ops = nullptr;
@@ -75,7 +76,7 @@ napi_value CreatePixelMap(napi_env env, napi_callback_info info) {
     return pixelmapNapi;
 }
 
-// todo 创建定义图片信息的结构体对象，并获取图片信息。
+// 创建定义图片信息的结构体对象，并获取图片信息
 napi_value GetImageInfo(napi_env env, napi_callback_info info) {
     OH_ImageSourceInfo_Create(&g_thisImageSource->imageInfo);
     Image_ErrorCode errCode =
@@ -102,28 +103,14 @@ napi_value GetImageInfo(napi_env env, napi_callback_info info) {
         g_thisImageSource->imageInfo = nullptr;
         return g_thisImageSource->GetJsResult(env, errCode);
     }
-    OH_LOG_INFO(LOG_APP,
-                "OH_ImageSourceNative_GetImageInfo success,"
-                "width: %{public}u, height: %{public}u.",
-                width, height);
+    OH_LOG_INFO(LOG_APP, "OH_ImageSourceNative_GetImageInfo success, width: %{public}u, height: %{public}u.", width, height);
     OH_ImageSourceInfo_Release(g_thisImageSource->imageInfo);
     g_thisImageSource->imageInfo = nullptr;
-    return g_thisImageSource->GetJsResult(env, width); // 返回获取到info信息的width。
+    return g_thisImageSource->GetJsResult(env, width);
 }
 
-// todo 获取指定property的value值。
+// 获取指定property的value值
 napi_value GetImageProperty(napi_env env, napi_callback_info info) {
-//    napi_value argValue[1] = {nullptr};
-//    size_t argCount = 1;
-//    if (napi_get_cb_info(env, info, &argCount, argValue, nullptr, nullptr) != napi_ok || argCount < 1 ||
-//        argValue[0] == nullptr) {
-//        OH_LOG_ERROR(LOG_APP, "GetImageProperty napi_get_cb_info failed!");
-//        return GetJsResult(env, IMAGE_BAD_PARAMETER);
-//    }
-//    // 修改指定属性键的值。
-//    char key[MAX_STRING_LENGTH];
-//    size_t keySize = MAX_STRING_LENGTH;
-//    napi_get_value_string_utf8(env, argValue[0], (char *)key, sizeof(key), &keySize);
     CreateImageSource(env, info);
     Image_String getKey;
     getKey.data = "rotation";
@@ -146,7 +133,7 @@ napi_value GetImageProperty(napi_env env, napi_callback_info info) {
     return resultNapi;
 }
 
-// 修改指定property的value值。
+// 修改指定property的value值
 napi_value ModifyImageProperty(napi_env env, napi_callback_info info) {
     napi_value argValue[2] = {nullptr};
     size_t argCount = 2;
@@ -157,7 +144,6 @@ napi_value ModifyImageProperty(napi_env env, napi_callback_info info) {
         return g_thisImageSource->GetJsResult(env, IMAGE_BAD_PARAMETER);
     }
 
-    // 获取要修改的key值。
     char key[MAX_STRING_LENGTH];
     size_t keySize = MAX_STRING_LENGTH;
     napi_get_value_string_utf8(env, argValue[0], (char *)key, sizeof(key), &keySize);
@@ -166,7 +152,6 @@ napi_value ModifyImageProperty(napi_env env, napi_callback_info info) {
     setKey.size = keySize;
     OH_LOG_INFO(LOG_APP, "ModifyImageProperty key: %{public}s.", setKey.data);
 
-    // 获取要修改的value值。
     char value[MAX_STRING_LENGTH];
     size_t valueSize;
     napi_get_value_string_utf8(env, argValue[1], (char *)value, MAX_STRING_LENGTH, &valueSize);
@@ -179,20 +164,224 @@ napi_value ModifyImageProperty(napi_env env, napi_callback_info info) {
     return g_thisImageSource->GetJsResult(env, errCode);
 }
 
-
 static napi_value imageDecode(napi_env env, napi_callback_info info) { return CreatePixelMap(env, info); }
 
 
+// todo VideoDecoder 测试接口
+// 健康检查：构造 -> Stop() -> 析构
+static napi_value VideoDecoderHealthCheck(napi_env env, napi_callback_info info) {
+    try {
+        VideoDecoder vd;
+        vd.Stop();
+        napi_value result;
+        napi_create_string_utf8(env, "VideoDecoder OK", 15, &result);
+        return result;
+    } catch (const std::exception &e) {
+        napi_value result;
+        napi_create_string_utf8(env, e.what(), strlen(e.what()), &result);
+        return result;
+    }
+}
+
+// 从 ArkTS surfaceId 获取 OHNativeWindow*
+static OHNativeWindow *GetNativeWindowFromSurfaceId(napi_env env, uint64_t surfaceId) {
+    if (surfaceId == 0) {
+        OH_LOG_ERROR(LOG_APP, "Invalid surfaceId: 0");
+        return nullptr;
+    }
+
+    // 使用鸿蒙系统API从surfaceId创建NativeWindow
+    OHNativeWindow *window = nullptr;
+    int32_t ret = OH_NativeWindow_CreateNativeWindowFromSurfaceId(surfaceId, &window);
+    if (ret != 0 || window == nullptr) {
+        OH_LOG_ERROR(LOG_APP, "Failed to create NativeWindow from surfaceId: %{public}llu, ret=%{public}d",
+                     (unsigned long long)surfaceId, ret);
+        return nullptr;
+    }
+
+    OH_LOG_INFO(LOG_APP, "Successfully created NativeWindow from surfaceId: %{public}llu",
+                (unsigned long long)surfaceId);
+    return window;
+}
+
+// 完整播放测试：创建 VideoDecoder -> Start(uri, surfaceId) -> Stop()
+static napi_value VideoDecoderTestStartStop(napi_env env, napi_callback_info info) {
+    napi_value args[2] = {nullptr};
+    size_t argc = 2;
+    napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
+
+    if (argc < 1 || args[0] == nullptr) {
+        napi_value result;
+        napi_create_string_utf8(env, "Bad parameter: uri required", 27, &result);
+        return result;
+    }
+
+    char uri[MAX_STRING_LENGTH];
+    size_t uriLen = MAX_STRING_LENGTH;
+    napi_get_value_string_utf8(env, args[0], uri, MAX_STRING_LENGTH, &uriLen);
+
+    int64_t surfaceId = 0;
+    if (argc >= 2 && args[1] != nullptr) {
+        napi_get_value_int64(env, args[1], &surfaceId);
+    }
+
+    OH_LOG_INFO(LOG_APP, "VideoDecoderTestStartStop uri=%{public}s, surfaceId=%{public}lld", uri, (long long)surfaceId);
+
+    try {
+        // 全局单例持有 VideoDecoder
+        static VideoDecoder *g_decoder = nullptr;
+        if (g_decoder) {
+            g_decoder->Stop();
+            delete g_decoder;
+            g_decoder = nullptr;
+        }
+        g_decoder = new VideoDecoder();
+
+        // 尝试通过 surfaceId 获取 window
+        OHNativeWindow *window = GetNativeWindowFromSurfaceId(env, (uint64_t)surfaceId);
+        g_decoder->Start(uri, window);
+        g_decoder->Stop();
+
+        napi_value result;
+        napi_create_string_utf8(env, "VideoDecoder test passed", 24, &result);
+        return result;
+    } catch (const std::exception &e) {
+        napi_value result;
+        napi_create_string_utf8(env, e.what(), strlen(e.what()), &result);
+        return result;
+    }
+}
+
+
+// todo 完整视频播放生命周期 API（Start / Stop / GetDuration / GetPosition）
+// 全局单例：整个模块生命周期内持有一个 VideoDecoder
+static VideoDecoder *g_videoDecoderInstance = nullptr;
+
+// 启动播放
+static napi_value VideoDecoderStart(napi_env env, napi_callback_info info) {
+    napi_value args[2] = {nullptr};
+    size_t argc = 2;
+    napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
+
+    if (argc < 1 || args[0] == nullptr) {
+        napi_value result;
+        napi_create_string_utf8(env, "Bad parameter: uri required", 27, &result);
+        return result;
+    }
+
+    char uri[MAX_STRING_LENGTH];
+    size_t uriLen = MAX_STRING_LENGTH;
+    napi_get_value_string_utf8(env, args[0], uri, MAX_STRING_LENGTH, &uriLen);
+
+    // surfaceId 支持 number 或 string 类型
+    uint64_t surfaceId = 0;
+    if (argc >= 2 && args[1] != nullptr) {
+        napi_valuetype valueType;
+        napi_typeof(env, args[1], &valueType);
+
+        if (valueType == napi_string) {
+            // 从字符串解析 surfaceId
+            char surfaceIdStr[64];
+            size_t strLen = 0;
+            napi_get_value_string_utf8(env, args[1], surfaceIdStr, sizeof(surfaceIdStr), &strLen);
+            surfaceId = strtoull(surfaceIdStr, nullptr, 10);
+            OH_LOG_INFO(LOG_APP, "VideoDecoderStart surfaceId from string: %{public}s -> %{public}llu",
+                       surfaceIdStr, (unsigned long long)surfaceId);
+        } else if (valueType == napi_number) {
+            // 从 number 获取 surfaceId
+            int64_t surfaceIdSigned = 0;
+            napi_get_value_int64(env, args[1], &surfaceIdSigned);
+            surfaceId = (uint64_t)surfaceIdSigned;
+            OH_LOG_INFO(LOG_APP, "VideoDecoderStart surfaceId from number: %{public}lld -> %{public}llu",
+                       (long long)surfaceIdSigned, (unsigned long long)surfaceId);
+        }
+    }
+
+    OH_LOG_INFO(LOG_APP, "VideoDecoderStart uri=%{public}s, surfaceId=%{public}llu", uri, (unsigned long long)surfaceId);
+
+    try {
+        if (g_videoDecoderInstance) {
+            // 先停掉上一次
+            g_videoDecoderInstance->Stop();
+            delete g_videoDecoderInstance;
+            g_videoDecoderInstance = nullptr;
+        }
+
+        g_videoDecoderInstance = new VideoDecoder();
+        OHNativeWindow *window = GetNativeWindowFromSurfaceId(env, (uint64_t)surfaceId);
+
+        if (window == nullptr) {
+            napi_value result;
+            napi_create_string_utf8(env, "Error: Failed to get NativeWindow from surfaceId", 49, &result);
+            return result;
+        }
+
+        g_videoDecoderInstance->Start(uri, window);
+
+        napi_value result;
+        napi_create_string_utf8(env, "started", 7, &result);
+        return result;
+    } catch (const std::exception &e) {
+        napi_value result;
+        napi_create_string_utf8(env, e.what(), strlen(e.what()), &result);
+        return result;
+    }
+}
+
+// 停止播放
+static napi_value VideoDecoderStop(napi_env env, napi_callback_info info) {
+    OH_LOG_INFO(LOG_APP, "VideoDecoderStop called");
+
+    try {
+        if (g_videoDecoderInstance) {
+            g_videoDecoderInstance->Stop();
+            delete g_videoDecoderInstance;
+            g_videoDecoderInstance = nullptr;
+        }
+
+        napi_value result;
+        napi_create_string_utf8(env, "stopped", 7, &result);
+        return result;
+    } catch (const std::exception &e) {
+        napi_value result;
+        napi_create_string_utf8(env, e.what(), strlen(e.what()), &result);
+        return result;
+    }
+}
+
+// 获取视频总时长（毫秒）
+static napi_value VideoDecoderGetDuration(napi_env env, napi_callback_info info) {
+    napi_value result;
+    if (!g_videoDecoderInstance) {
+        napi_create_int64(env, 0, &result);
+        return result;
+    }
+    int64_t duration = g_videoDecoderInstance->GetDurationMs();
+    napi_create_int64(env, duration, &result);
+    return result;
+}
+
+// 获取当前播放位置（毫秒）
+static napi_value VideoDecoderGetPosition(napi_env env, napi_callback_info info) {
+    napi_value result;
+    if (!g_videoDecoderInstance) {
+        napi_create_int64(env, 0, &result);
+        return result;
+    }
+    int64_t position = g_videoDecoderInstance->GetCurrentPositionMs();
+    napi_create_int64(env, position, &result);
+    return result;
+}
+
+
+// todo 原有辅助函数
 static napi_value Add(napi_env env, napi_callback_info info) {
     size_t argc = 2;
     napi_value args[2] = {nullptr};
 
-    // todo 将napi_callback_info中的数据转变为napi_value类型（arkts侧数据类型在c++侧的表现形式）
-    // todo 大体上看到napi带get基本上是将napi转变为c++侧数据类型,带create是c++侧数据类型转变为napi_value类型
     napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
 
     napi_valuetype valuetype0;
-    // todo 当成arkts中的typeof 获取arkts的数据类型
     napi_typeof(env, args[0], &valuetype0);
 
     napi_valuetype valuetype1;
@@ -210,10 +399,21 @@ static napi_value Add(napi_env env, napi_callback_info info) {
     return sum;
 }
 
+
+// todo 模块注册
 EXTERN_C_START
 static napi_value Init(napi_env env, napi_value exports) {
 
     napi_property_descriptor desc[] = {
+        // todo VideoDecoder 测试接口
+        {"videoDecoderHealthCheck", nullptr, VideoDecoderHealthCheck, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"videoDecoderTestStartStop", nullptr, VideoDecoderTestStartStop, nullptr, nullptr, nullptr, napi_default, nullptr},
+        //  todo VideoDecoder 完整播放生命周期
+        {"videoDecoderStart", nullptr, VideoDecoderStart, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"videoDecoderStop", nullptr, VideoDecoderStop, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"videoDecoderGetDuration", nullptr, VideoDecoderGetDuration, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"videoDecoderGetPosition", nullptr, VideoDecoderGetPosition, nullptr, nullptr, nullptr, napi_default, nullptr},
+        // todo 原有接口
         {"add", nullptr, Add, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"imageDecode", nullptr, CreatePixelMap, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"imageGetInfo", nullptr, GetImageProperty, nullptr, nullptr, nullptr, napi_default, nullptr},
@@ -222,14 +422,16 @@ static napi_value Init(napi_env env, napi_value exports) {
     return exports;
 }
 EXTERN_C_END
+
+// 定义一个静态的 N-API 模块结构体变量
 static napi_module demoModule = {
-    .nm_version = 1,
-    .nm_flags = 0,
-    .nm_filename = nullptr,
-    .nm_register_func = Init,
-    .nm_modname = "loginhar",
-    .nm_priv = ((void *)0),
-    .reserved = {0},
+    .nm_version = 1,        // N-API 模块版本号，固定用 1 保证兼容性
+    .nm_flags = 0,          // 模块标志位，0 表示无特殊配置
+    .nm_filename = nullptr, // 模块文件名，nullptr 表示自动识别
+    .nm_register_func = Init,// 模块初始化函数：Node.js 加载模块时，自动执行 Init()
+    .nm_modname = "loginhar",// 模块名 → Node.js 中 require('loginhar') 加载的就是它
+    .nm_priv = ((void *)0), // 私有数据指针，0 表示不使用
+    .reserved = {0}         // 保留字段，固定填 0
 };
 
 extern "C" __attribute__((constructor)) void RegisterEntryModule(void) { napi_module_register(&demoModule); }
