@@ -2,20 +2,27 @@ import { Expose, Type } from "class-transformer";
 
 export class FollowEntity {
   @Expose()
+  @Type(() => ItemList)
+  itemList:ItemList[] = []
+  @Expose()
+  nextPageUrl:string = ""
+}
+
+export class ItemList{
+  @Expose()
   type: string = "";
   @Expose()
   @Type(() => Data)
   data: Data = new Data();
 }
 
-
 export class Data {
   @Expose()
   @Type(() => Header)
   header: Header = new Header();
   @Expose()
-  @Type(() => ItemList)
-  itemList: ItemList[] = [];
+  @Type(() => DataItemList)
+  itemList: DataItemList[] = [];
 }
 
 
@@ -29,7 +36,8 @@ export class Header {
 }
 
 
-export class ItemList {
+export class DataItemList {
+
   @Expose()
   @Type(() => ItemListData)
   data: ItemListData = new ItemListData();

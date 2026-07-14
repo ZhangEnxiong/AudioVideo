@@ -1,4 +1,4 @@
-export class HomeContentModel<T> implements IDataSource{
+export class BaseDataSource<T> implements IDataSource{
   private listeners: DataChangeListener[] = [];
   private originDataArray: T[] = [];
   totalCount(): number {
@@ -6,7 +6,7 @@ export class HomeContentModel<T> implements IDataSource{
   }
 
   getData(index: number): T {
-   return this.originDataArray[index]
+    return this.originDataArray[index]
   }
 
   registerDataChangeListener(listener: DataChangeListener): void {

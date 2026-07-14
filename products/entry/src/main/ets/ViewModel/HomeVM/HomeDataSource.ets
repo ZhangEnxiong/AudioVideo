@@ -1,8 +1,8 @@
+import { BaseDataSource } from "../../common/BaseDataSource";
 import { ItemList } from "../../Model/HomeModel/Entity/HomeEntity";
-import { HomeContentModel } from "../../Model/HomeModel/HomeContentModel";
 
 
-export class HomeDataSource extends HomeContentModel<ItemList> {
+export class HomeDataSource extends BaseDataSource<ItemList> {
   dataSource: ItemList[] = [];
 
   totalCount(): number {
