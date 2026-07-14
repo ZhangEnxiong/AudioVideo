@@ -9,3 +9,7 @@ export {getWindowHeight } from './src/main/ets/getWindowHeight';
 export {BaseSqlLiteCRUD} from "./src/main/ets/BaseSqlLiteCRUD";
 export {PreferencesUtil} from './src/main/ets/PreferencesUtil'
 export {PermissionHelper, PermissionCheckResult} from './src/main/ets/PermissionHelper'
+export type{
+  AxiosResponse,
+  AxiosError,
+}from '@ohos/axios'

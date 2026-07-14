@@ -17,6 +17,10 @@
       "value": "首页"
     },
     {
+      "name": "my_bar",
+      "value": "我的"
+    },
+    {
       "name": "discover_bar",
       "value": "发现"
     },
