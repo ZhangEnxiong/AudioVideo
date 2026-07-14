@@ -127,7 +127,7 @@ void VideoDecoder::Start(const char *uri, OHNativeWindow *window) {
     // todo 用于根据 MIME 类型创建视频解码器实例
     decoder_ = OH_VideoDecoder_CreateByMime(mimeStr.c_str());
     if (!decoder_) {
-        LOGE("Failed to create decoder for mime: %{public}s", mimeStr.c_str());
+        LOGE("无法为MIME类型创建解码器：%{public}s", mimeStr.c_str());
         if (videoTrackFormat)
             OH_AVFormat_Destroy(videoTrackFormat);
         return;
@@ -187,9 +187,47 @@ void VideoDecoder::Start(const char *uri, OHNativeWindow *window) {
 
     LOGI("VideoDecoder started");
 }
+void VideoDecoder::Pause() {
+    if (isRunning_ && !isPaused_) {
+        isPaused_ = true;
+        LOGI("VideoDecoder paused at position: %lld ms", (long long)GetCurrentPositionMs());
+    }
+}
+
+void VideoDecoder::Resume() {
+    if (isRunning_ && isPaused_) {
+        isPaused_ = false;
+        g_inputCond.notify_all();
+        LOGI("VideoDecoder resumed from position: %lld ms", (long long)GetCurrentPositionMs());
+    }
+}
+
+void VideoDecoder::Seek(int64_t positionMs) {
+    if (!demuxer_ || !isRunning_) {
+        LOGE("Seek failed: demuxer not ready or not running");
+        return;
+    }
+
+    int64_t seekTimeUs = positionMs * 1000;  // 毫秒转微秒
+    OH_AVSeekMode seekMode = SEEK_MODE_CLOSEST_SYNC;  // 跳转到最近的关键帧
+
+    OH_AVErrCode ret = OH_AVDemuxer_SeekToTime(demuxer_, seekTimeUs, seekMode);
+    if (ret != AV_ERR_OK) {
+        LOGE("Seek failed: %{public}d", ret);
+        return;
+    }
+
+    // 更新当前位置
+    currentPositionUs_.store(seekTimeUs, std::memory_order_relaxed);
+    NotifyProgress();
+
+    LOGI("Seeked to position: %lld ms", (long long)positionMs);
+}
+
 void VideoDecoder::Stop() {
-    // 停止线程   
+    // 停止线程
     isRunning_ = false;
+    isPaused_ = false;
     currentPositionUs_.store(0, std::memory_order_relaxed);
     lastNotifiedDurationMs_ = 0; // 重置时长通知状态，下次播放重新通知
     g_inputCond.notify_all();
@@ -224,6 +262,14 @@ void VideoDecoder::Stop() {
 }
 void VideoDecoder::DecodeLoop() {
     while (isRunning_) {
+        // 暂停时等待恢复或停止
+        if (isPaused_) {
+            std::unique_lock<std::mutex> lock(g_inputMutex);
+            g_inputCond.wait(lock, [this]() { return !isPaused_ || !isRunning_; });
+            if (!isRunning_)
+                break;
+        }
+
         // 等待输入buffer可用
         InputBufferInfo bufferInfo;
         {
@@ -239,7 +285,7 @@ void VideoDecoder::DecodeLoop() {
         OH_AVErrCode ret = OH_AVDemuxer_ReadSampleBuffer(demuxer_, videoTrackIndex_, bufferInfo.buffer);
         if (ret != AV_ERR_OK) {
             // 读完了，发送EOS
-            LOGI("Demux complete, sending EOS");
+            LOGI("读完了，发送EOS");
             OH_AVCodecBufferAttr eosAttr = {0, 0, 0, AVCODEC_BUFFER_FLAGS_EOS};
             OH_AVBuffer_SetBufferAttr(bufferInfo.buffer, &eosAttr);
             OH_VideoDecoder_PushInputBuffer(decoder_, bufferInfo.index);
@@ -249,7 +295,7 @@ void VideoDecoder::DecodeLoop() {
         // 更新当前播放位置（从 buffer 的 PTS 获取）
         OH_AVCodecBufferAttr attr;
         if (OH_AVBuffer_GetBufferAttr(bufferInfo.buffer, &attr) == AV_ERR_OK) {
-            LOGI("Input frame PTS: %{public}lld us", (long long)attr.pts); // 诊断日志
+            LOGI("输入帧显示时间戳：%{public} lld 微秒", (long long)attr.pts); // 诊断日志
             currentPositionUs_.store(attr.pts, std::memory_order_relaxed);
             // 位置更新后通知前端（内部带200ms节流）
             NotifyProgress();
@@ -258,13 +304,14 @@ void VideoDecoder::DecodeLoop() {
         // 将填充好的buffer送入解码器
         ret = OH_VideoDecoder_PushInputBuffer(decoder_, bufferInfo.index);
         if (ret != AV_ERR_OK) {
-            LOGE("PushInputBuffer failed: %{public}d", ret);
+            LOGE("推送输入缓冲区失败：%{public} d", ret);
             break;
         }
     }
 
     LOGI("DecodeLoop exit");
 }
+// todo 视频解码器的进度通知函数
 void VideoDecoder::NotifyProgress() {
     if (!progressCallback_)
         return;

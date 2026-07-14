@@ -171,6 +171,7 @@ static napi_value imageDecode(napi_env env, napi_callback_info info) { return Cr
 // 健康检查：构造 -> Stop() -> 析构
 static napi_value VideoDecoderHealthCheck(napi_env env, napi_callback_info info) {
     try {
+        // 造一个解码器对象
         VideoDecoder vd;
         vd.Stop();
         napi_value result;
@@ -328,6 +329,44 @@ static napi_value VideoDecoderStart(napi_env env, napi_callback_info info) {
     }
 }
 
+// 暂停播放
+static napi_value VideoDecoderPause(napi_env env, napi_callback_info info) {
+    OH_LOG_INFO(LOG_APP, "VideoDecoderPause called");
+
+    try {
+        if (g_videoDecoderInstance) {
+            g_videoDecoderInstance->Pause();
+        }
+
+        napi_value result;
+        napi_create_string_utf8(env, "paused", 6, &result);
+        return result;
+    } catch (const std::exception &e) {
+        napi_value result;
+        napi_create_string_utf8(env, e.what(), strlen(e.what()), &result);
+        return result;
+    }
+}
+
+// 恢复播放
+static napi_value VideoDecoderResume(napi_env env, napi_callback_info info) {
+    OH_LOG_INFO(LOG_APP, "VideoDecoderResume called");
+
+    try {
+        if (g_videoDecoderInstance) {
+            g_videoDecoderInstance->Resume();
+        }
+
+        napi_value result;
+        napi_create_string_utf8(env, "resumed", 7, &result);
+        return result;
+    } catch (const std::exception &e) {
+        napi_value result;
+        napi_create_string_utf8(env, e.what(), strlen(e.what()), &result);
+        return result;
+    }
+}
+
 // 停止播放
 static napi_value VideoDecoderStop(napi_env env, napi_callback_info info) {
     OH_LOG_INFO(LOG_APP, "VideoDecoderStop called");
@@ -373,6 +412,100 @@ static napi_value VideoDecoderGetPosition(napi_env env, napi_callback_info info)
     return result;
 }
 
+// 跳转到指定位置（毫秒）
+static napi_value VideoDecoderSeek(napi_env env, napi_callback_info info) {
+    napi_value args[1] = {nullptr};
+    size_t argc = 1;
+    napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
+
+    if (argc < 1 || args[0] == nullptr) {
+        napi_value result;
+        napi_create_string_utf8(env, "Bad parameter: position required", 33, &result);
+        return result;
+    }
+
+    int64_t position = 0;
+    napi_get_value_int64(env, args[0], &position);
+
+    OH_LOG_INFO(LOG_APP, "VideoDecoderSeek position=%{public}lld ms", (long long)position);
+
+    try {
+        if (g_videoDecoderInstance) {
+            g_videoDecoderInstance->Seek(position);
+        }
+
+        napi_value result;
+        napi_create_string_utf8(env, "seeked", 6, &result);
+        return result;
+    } catch (const std::exception &e) {
+        napi_value result;
+        napi_create_string_utf8(env, e.what(), strlen(e.what()), &result);
+        return result;
+    }
+}
+
+// 进度回调的持久化引用
+static napi_ref g_progressCallbackRef = nullptr;
+static napi_env g_progressCallbackEnv = nullptr;
+
+// 设置进度回调
+static napi_value VideoDecoderSetProgressCallback(napi_env env, napi_callback_info info) {
+    napi_value args[1] = {nullptr};
+    size_t argc = 1;
+    napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
+
+    if (argc < 1 || args[0] == nullptr) {
+        napi_value result;
+        napi_create_string_utf8(env, "Bad parameter: callback required", 32, &result);
+        return result;
+    }
+
+    // 检查是否为函数
+    napi_valuetype valueType;
+    napi_typeof(env, args[0], &valueType);
+    if (valueType != napi_function) {
+        napi_value result;
+        napi_create_string_utf8(env, "Parameter must be a function", 28, &result);
+        return result;
+    }
+
+    // 删除旧的回调引用
+    if (g_progressCallbackRef) {
+        napi_delete_reference(g_progressCallbackEnv, g_progressCallbackRef);
+        g_progressCallbackRef = nullptr;
+    }
+
+    // 创建新的持久化引用
+    napi_create_reference(env, args[0], 1, &g_progressCallbackRef);
+    g_progressCallbackEnv = env;
+
+    // 设置 C++ 回调
+    if (g_videoDecoderInstance) {
+        g_videoDecoderInstance->SetProgressCallback([](int64_t durationMs, int64_t positionMs) {
+            if (!g_progressCallbackRef || !g_progressCallbackEnv) {
+                return;
+            }
+
+            napi_value callback;
+            napi_get_reference_value(g_progressCallbackEnv, g_progressCallbackRef, &callback);
+
+            napi_value global;
+            napi_get_global(g_progressCallbackEnv, &global);
+
+            napi_value args[2];
+            napi_create_int64(g_progressCallbackEnv, durationMs, &args[0]);
+            napi_create_int64(g_progressCallbackEnv, positionMs, &args[1]);
+
+            napi_value result;
+            napi_call_function(g_progressCallbackEnv, global, callback, 2, args, &result);
+        });
+    }
+
+    napi_value result;
+    napi_create_string_utf8(env, "callback set", 12, &result);
+    return result;
+}
+
 
 // todo 原有辅助函数
 static napi_value Add(napi_env env, napi_callback_info info) {
@@ -410,9 +543,13 @@ static napi_value Init(napi_env env, napi_value exports) {
         {"videoDecoderTestStartStop", nullptr, VideoDecoderTestStartStop, nullptr, nullptr, nullptr, napi_default, nullptr},
         //  todo VideoDecoder 完整播放生命周期
         {"videoDecoderStart", nullptr, VideoDecoderStart, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"videoDecoderPause", nullptr, VideoDecoderPause, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"videoDecoderResume", nullptr, VideoDecoderResume, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"videoDecoderStop", nullptr, VideoDecoderStop, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"videoDecoderGetDuration", nullptr, VideoDecoderGetDuration, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"videoDecoderGetPosition", nullptr, VideoDecoderGetPosition, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"videoDecoderSeek", nullptr, VideoDecoderSeek, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"videoDecoderSetProgressCallback", nullptr, VideoDecoderSetProgressCallback, nullptr, nullptr, nullptr, napi_default, nullptr},
         // todo 原有接口
         {"add", nullptr, Add, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"imageDecode", nullptr, CreatePixelMap, nullptr, nullptr, nullptr, napi_default, nullptr},
