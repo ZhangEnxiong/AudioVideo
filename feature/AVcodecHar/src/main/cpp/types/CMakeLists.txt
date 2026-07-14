@@ -25,11 +25,11 @@ add_library(
              # 库类型：SHARED 动态库 .so
             SHARED
             #源码
-            NAPI_init/napi_init.cpp ../capabilities/src/HILOG_MODULE_AID.cpp ../capabilities/src/napi_property_desc.cpp ../capabilities/src/ImageSource.cpp  ../capabilities/src/video_decoder.cpp)
+            NAPI_init/napi_init.cpp ../capabilities/src/ImageSource.cpp  ../capabilities/src/video_decoder.cpp ../capabilities/src/audio_player.cpp ../capabilities/src/audio_sync_engine.cpp ../capabilities/src/media_player.cpp)
 # 链接鸿蒙系统原生媒体库（系统内置，DevEco SDK 自带）
-target_link_libraries(loginhar PUBLIC native_media_codecbase native_media_core native_media_venc native_media_vdec native_media_avsource native_media_avdemuxer)
-# 链接 NAPI/系统基础库（添加 native_window 用于视频渲染）
-target_link_libraries(loginhar PUBLIC ace_napi.z hilog_ndk.z image_source pixelmap native_window)
+target_link_libraries(loginhar PUBLIC native_media_codecbase native_media_core native_media_venc native_media_vdec native_media_avsource native_media_avdemuxer native_media_acodec native_media_adec)
+# 链接 NAPI/系统基础库（添加 native_window 用于视频渲染，ohaudio 用于音频播放）
+target_link_libraries(loginhar PUBLIC ace_napi.z hilog_ndk.z image_source pixelmap native_window ohaudio)
 
 
 #  编译选项

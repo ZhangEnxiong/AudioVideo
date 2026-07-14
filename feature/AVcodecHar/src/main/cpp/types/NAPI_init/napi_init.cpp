@@ -1,5 +1,6 @@
 #include "../capabilities/include/ImageSourceH.h"
 #include "../capabilities/include/video_decoder.h"
+#include "../capabilities/include/media_player.h"
 #include "napi/native_api.h"
 //#include <OH_NativeWindow.h>
 #include <string>
@@ -13,7 +14,7 @@ static ImageSourceNative *g_thisImageSource = ImageSourceNative::GetInstance();
 
 
 // todo 图像解码相关
-// 获取解码能力范围
+// todo 获取解码能力范围
 napi_value GetSupportedFormats(napi_env env) {
     Image_MimeType *mimeType = nullptr;
     size_t length = 0;
@@ -28,7 +29,7 @@ napi_value GetSupportedFormats(napi_env env) {
     return ImageSourceNative::GetInstance()->GetJsResult(env, errCode);
 }
 
-// 创建ImageSource实例
+// todo 创建ImageSource实例
 napi_value CreateImageSource(napi_env env, napi_callback_info info) {
     GetSupportedFormats(env);
     napi_value argValue[1] = {nullptr};
@@ -46,7 +47,7 @@ napi_value CreateImageSource(napi_env env, napi_callback_info info) {
     return g_thisImageSource->ReturnErrorCode(env, errCode, "OH_ImageSourceNative_CreateFromUri");
 }
 
-// 通过图片解码参数创建PixelMap对象
+// todo 通过图片解码参数创建PixelMap对象
 napi_value CreatePixelMap(napi_env env, napi_callback_info info) {
     CreateImageSource(env, info);
     OH_DecodingOptions *ops = nullptr;
@@ -76,7 +77,7 @@ napi_value CreatePixelMap(napi_env env, napi_callback_info info) {
     return pixelmapNapi;
 }
 
-// 创建定义图片信息的结构体对象，并获取图片信息
+// todo 创建定义图片信息的结构体对象，并获取图片信息
 napi_value GetImageInfo(napi_env env, napi_callback_info info) {
     OH_ImageSourceInfo_Create(&g_thisImageSource->imageInfo);
     Image_ErrorCode errCode =
@@ -109,7 +110,7 @@ napi_value GetImageInfo(napi_env env, napi_callback_info info) {
     return g_thisImageSource->GetJsResult(env, width);
 }
 
-// 获取指定property的value值
+// todo 获取指定property的value值
 napi_value GetImageProperty(napi_env env, napi_callback_info info) {
     CreateImageSource(env, info);
     Image_String getKey;
@@ -133,7 +134,7 @@ napi_value GetImageProperty(napi_env env, napi_callback_info info) {
     return resultNapi;
 }
 
-// 修改指定property的value值
+// todo 修改指定property的value值
 napi_value ModifyImageProperty(napi_env env, napi_callback_info info) {
     napi_value argValue[2] = {nullptr};
     size_t argCount = 2;
@@ -168,7 +169,7 @@ static napi_value imageDecode(napi_env env, napi_callback_info info) { return Cr
 
 
 // todo VideoDecoder 测试接口
-// 健康检查：构造 -> Stop() -> 析构
+// todo 健康检查：构造 -> Stop() -> 析构
 static napi_value VideoDecoderHealthCheck(napi_env env, napi_callback_info info) {
     try {
         // 造一个解码器对象
@@ -184,7 +185,7 @@ static napi_value VideoDecoderHealthCheck(napi_env env, napi_callback_info info)
     }
 }
 
-// 从 ArkTS surfaceId 获取 OHNativeWindow*
+// todo 从 ArkTS surfaceId 获取 OHNativeWindow*
 static OHNativeWindow *GetNativeWindowFromSurfaceId(napi_env env, uint64_t surfaceId) {
     if (surfaceId == 0) {
         OH_LOG_ERROR(LOG_APP, "Invalid surfaceId: 0");
@@ -205,7 +206,7 @@ static OHNativeWindow *GetNativeWindowFromSurfaceId(napi_env env, uint64_t surfa
     return window;
 }
 
-// 完整播放测试：创建 VideoDecoder -> Start(uri, surfaceId) -> Stop()
+// todo 完整播放测试：创建 VideoDecoder -> Start(uri, surfaceId) -> Stop()
 static napi_value VideoDecoderTestStartStop(napi_env env, napi_callback_info info) {
     napi_value args[2] = {nullptr};
     size_t argc = 2;
@@ -255,10 +256,10 @@ static napi_value VideoDecoderTestStartStop(napi_env env, napi_callback_info inf
 
 
 // todo 完整视频播放生命周期 API（Start / Stop / GetDuration / GetPosition）
-// 全局单例：整个模块生命周期内持有一个 VideoDecoder
+// todo 全局单例：整个模块生命周期内持有一个 VideoDecoder
 static VideoDecoder *g_videoDecoderInstance = nullptr;
 
-// 启动播放
+// todo 启动播放
 static napi_value VideoDecoderStart(napi_env env, napi_callback_info info) {
     napi_value args[2] = {nullptr};
     size_t argc = 2;
@@ -329,7 +330,7 @@ static napi_value VideoDecoderStart(napi_env env, napi_callback_info info) {
     }
 }
 
-// 暂停播放
+// todo 暂停播放
 static napi_value VideoDecoderPause(napi_env env, napi_callback_info info) {
     OH_LOG_INFO(LOG_APP, "VideoDecoderPause called");
 
@@ -348,7 +349,7 @@ static napi_value VideoDecoderPause(napi_env env, napi_callback_info info) {
     }
 }
 
-// 恢复播放
+// todo 恢复播放
 static napi_value VideoDecoderResume(napi_env env, napi_callback_info info) {
     OH_LOG_INFO(LOG_APP, "VideoDecoderResume called");
 
@@ -367,7 +368,7 @@ static napi_value VideoDecoderResume(napi_env env, napi_callback_info info) {
     }
 }
 
-// 停止播放
+// todo 停止播放
 static napi_value VideoDecoderStop(napi_env env, napi_callback_info info) {
     OH_LOG_INFO(LOG_APP, "VideoDecoderStop called");
 
@@ -388,7 +389,7 @@ static napi_value VideoDecoderStop(napi_env env, napi_callback_info info) {
     }
 }
 
-// 获取视频总时长（毫秒）
+// todo 获取视频总时长（毫秒）
 static napi_value VideoDecoderGetDuration(napi_env env, napi_callback_info info) {
     napi_value result;
     if (!g_videoDecoderInstance) {
@@ -400,7 +401,7 @@ static napi_value VideoDecoderGetDuration(napi_env env, napi_callback_info info)
     return result;
 }
 
-// 获取当前播放位置（毫秒）
+//todo  获取当前播放位置（毫秒）
 static napi_value VideoDecoderGetPosition(napi_env env, napi_callback_info info) {
     napi_value result;
     if (!g_videoDecoderInstance) {
@@ -412,7 +413,7 @@ static napi_value VideoDecoderGetPosition(napi_env env, napi_callback_info info)
     return result;
 }
 
-// 跳转到指定位置（毫秒）
+// todo 跳转到指定位置（毫秒）
 static napi_value VideoDecoderSeek(napi_env env, napi_callback_info info) {
     napi_value args[1] = {nullptr};
     size_t argc = 1;
@@ -444,11 +445,11 @@ static napi_value VideoDecoderSeek(napi_env env, napi_callback_info info) {
     }
 }
 
-// 进度回调的持久化引用
+// todo 进度回调的持久化引用
 static napi_ref g_progressCallbackRef = nullptr;
 static napi_env g_progressCallbackEnv = nullptr;
 
-// 设置进度回调
+// todo 设置进度回调
 static napi_value VideoDecoderSetProgressCallback(napi_env env, napi_callback_info info) {
     napi_value args[1] = {nullptr};
     size_t argc = 1;
@@ -506,6 +507,260 @@ static napi_value VideoDecoderSetProgressCallback(napi_env env, napi_callback_in
     return result;
 }
 
+//
+// ============================================================
+// MediaPlayer NAPI 接口（音频功能已启用）
+// ============================================================
+
+// todo MediaPlayer 进度回调持久化引用
+static napi_ref g_mediaPlayerProgressCallbackRef = nullptr;
+static napi_env g_mediaPlayerProgressCallbackEnv = nullptr;
+
+// todo 启动 MediaPlayer（音视频同时播放）
+static napi_value MediaPlayerStart(napi_env env, napi_callback_info info) {
+    napi_value args[2] = {nullptr};
+    size_t argc = 2;
+    napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
+
+    if (argc < 1 || args[0] == nullptr) {
+        napi_value result;
+        napi_create_string_utf8(env, "Bad parameter: uri required", 27, &result);
+        return result;
+    }
+
+    char uri[MAX_STRING_LENGTH];
+    size_t uriLen = MAX_STRING_LENGTH;
+    napi_get_value_string_utf8(env, args[0], uri, MAX_STRING_LENGTH, &uriLen);
+
+    uint64_t surfaceId = 0;
+    if (argc >= 2 && args[1] != nullptr) {
+        napi_valuetype valueType;
+        napi_typeof(env, args[1], &valueType);
+
+        if (valueType == napi_string) {
+            char surfaceIdStr[64];
+            size_t strLen = 0;
+            napi_get_value_string_utf8(env, args[1], surfaceIdStr, sizeof(surfaceIdStr), &strLen);
+            surfaceId = strtoull(surfaceIdStr, nullptr, 10);
+        } else if (valueType == napi_number) {
+            int64_t surfaceIdSigned = 0;
+            napi_get_value_int64(env, args[1], &surfaceIdSigned);
+            surfaceId = (uint64_t)surfaceIdSigned;
+        }
+    }
+
+    OH_LOG_INFO(LOG_APP, "MediaPlayerStart uri=%{public}s, surfaceId=%{public}llu", uri, (unsigned long long)surfaceId);
+
+    try {
+        // 先停掉上一次的 MediaPlayer
+        MediaPlayer::DestroyInstance();
+
+        // 创建 MediaPlayer 并启动
+        MediaPlayer *mp = MediaPlayer::GetInstance();
+
+        OHNativeWindow *window = GetNativeWindowFromSurfaceId(env, (uint64_t)surfaceId);
+        if (window == nullptr) {
+            napi_value result;
+            napi_create_string_utf8(env, "Error: Failed to get NativeWindow from surfaceId", 49, &result);
+            return result;
+        }
+
+        mp->Start(uri, window);
+
+        napi_value result;
+        napi_create_string_utf8(env, "mediaplayer started", 21, &result);
+        return result;
+    } catch (const std::exception &e) {
+        napi_value result;
+        napi_create_string_utf8(env, e.what(), strlen(e.what()), &result);
+        return result;
+    }
+}
+
+// todo 暂停 MediaPlayer
+static napi_value MediaPlayerPause(napi_env env, napi_callback_info info) {
+    OH_LOG_INFO(LOG_APP, "MediaPlayerPause called");
+
+    try {
+        MediaPlayer *mp = MediaPlayer::GetInstance();
+        if (mp) {
+            mp->Pause();
+        }
+
+        napi_value result;
+        napi_create_string_utf8(env, "mediaplayer paused", 18, &result);
+        return result;
+    } catch (const std::exception &e) {
+        napi_value result;
+        napi_create_string_utf8(env, e.what(), strlen(e.what()), &result);
+        return result;
+    }
+}
+
+// todo 恢复 MediaPlayer
+static napi_value MediaPlayerResume(napi_env env, napi_callback_info info) {
+    OH_LOG_INFO(LOG_APP, "MediaPlayerResume called");
+
+    try {
+        MediaPlayer *mp = MediaPlayer::GetInstance();
+        if (mp) {
+            mp->Resume();
+        }
+
+        napi_value result;
+        napi_create_string_utf8(env, "mediaplayer resumed", 19, &result);
+        return result;
+    } catch (const std::exception &e) {
+        napi_value result;
+        napi_create_string_utf8(env, e.what(), strlen(e.what()), &result);
+        return result;
+    }
+}
+
+// todo 停止 MediaPlayer
+static napi_value MediaPlayerStop(napi_env env, napi_callback_info info) {
+    OH_LOG_INFO(LOG_APP, "MediaPlayerStop called");
+
+    try {
+        MediaPlayer::DestroyInstance();
+
+        napi_value result;
+        napi_create_string_utf8(env, "mediaplayer stopped", 19, &result);
+        return result;
+    } catch (const std::exception &e) {
+        napi_value result;
+        napi_create_string_utf8(env, e.what(), strlen(e.what()), &result);
+        return result;
+    }
+}
+
+// todo 获取 MediaPlayer 总时长
+static napi_value MediaPlayerGetDuration(napi_env env, napi_callback_info info) {
+    napi_value result;
+    MediaPlayer *mp = MediaPlayer::GetInstance();
+    if (!mp) {
+        napi_create_int64(env, 0, &result);
+        return result;
+    }
+    int64_t duration = mp->GetDurationMs();
+    napi_create_int64(env, duration, &result);
+    return result;
+}
+
+// todo 获取 MediaPlayer 当前位置
+static napi_value MediaPlayerGetPosition(napi_env env, napi_callback_info info) {
+    napi_value result;
+    MediaPlayer *mp = MediaPlayer::GetInstance();
+    if (!mp) {
+        napi_create_int64(env, 0, &result);
+        return result;
+    }
+    int64_t position = mp->GetCurrentPositionMs();
+    napi_create_int64(env, position, &result);
+    return result;
+}
+
+// todo MediaPlayer 跳转到指定位置
+static napi_value MediaPlayerSeek(napi_env env, napi_callback_info info) {
+    napi_value args[1] = {nullptr};
+    size_t argc = 1;
+    napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
+
+    if (argc < 1 || args[0] == nullptr) {
+        napi_value result;
+        napi_create_string_utf8(env, "Bad parameter: position required", 33, &result);
+        return result;
+    }
+
+    int64_t position = 0;
+    napi_get_value_int64(env, args[0], &position);
+
+    OH_LOG_INFO(LOG_APP, "MediaPlayerSeek position=%{public}lld ms", (long long)position);
+
+    try {
+        MediaPlayer *mp = MediaPlayer::GetInstance();
+        if (mp) {
+            mp->Seek(position);
+        }
+
+        napi_value result;
+        napi_create_string_utf8(env, "mediaplayer seeked", 18, &result);
+        return result;
+    } catch (const std::exception &e) {
+        napi_value result;
+        napi_create_string_utf8(env, e.what(), strlen(e.what()), &result);
+        return result;
+    }
+}
+
+// todo 查询是否有音频轨道
+static napi_value MediaPlayerHasAudio(napi_env env, napi_callback_info info) {
+    napi_value result;
+    MediaPlayer *mp = MediaPlayer::GetInstance();
+    bool hasAudio = (mp && mp->HasAudio());
+    napi_get_boolean(env, hasAudio, &result);
+    return result;
+}
+
+// todo 设置 MediaPlayer 进度回调
+static napi_value MediaPlayerSetProgressCallback(napi_env env, napi_callback_info info) {
+    napi_value args[1] = {nullptr};
+    size_t argc = 1;
+    napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
+
+    if (argc < 1 || args[0] == nullptr) {
+        napi_value result;
+        napi_create_string_utf8(env, "Bad parameter: callback required", 32, &result);
+        return result;
+    }
+
+    napi_valuetype valueType;
+    napi_typeof(env, args[0], &valueType);
+    if (valueType != napi_function) {
+        napi_value result;
+        napi_create_string_utf8(env, "Parameter must be a function", 28, &result);
+        return result;
+    }
+
+    // 删除旧的回调引用
+    if (g_mediaPlayerProgressCallbackRef) {
+        napi_delete_reference(g_mediaPlayerProgressCallbackEnv, g_mediaPlayerProgressCallbackRef);
+        g_mediaPlayerProgressCallbackRef = nullptr;
+    }
+
+    // 创建新的持久化引用
+    napi_create_reference(env, args[0], 1, &g_mediaPlayerProgressCallbackRef);
+    g_mediaPlayerProgressCallbackEnv = env;
+
+    // 设置 C++ 回调
+    MediaPlayer *mp = MediaPlayer::GetInstance();
+    if (mp) {
+        mp->SetProgressCallback([env](int64_t durationMs, int64_t positionMs, bool hasAudio, int64_t audioPositionMs) {
+            if (!g_mediaPlayerProgressCallbackRef || !g_mediaPlayerProgressCallbackEnv) {
+                return;
+            }
+
+            napi_value callback;
+            napi_get_reference_value(g_mediaPlayerProgressCallbackEnv, g_mediaPlayerProgressCallbackRef, &callback);
+
+            napi_value global;
+            napi_get_global(g_mediaPlayerProgressCallbackEnv, &global);
+
+            napi_value args[4];
+            napi_create_int64(g_mediaPlayerProgressCallbackEnv, durationMs, &args[0]);
+            napi_create_int64(g_mediaPlayerProgressCallbackEnv, positionMs, &args[1]);
+            napi_get_boolean(g_mediaPlayerProgressCallbackEnv, hasAudio, &args[2]);
+            napi_create_int64(g_mediaPlayerProgressCallbackEnv, audioPositionMs, &args[3]);
+
+            napi_value result;
+            napi_call_function(g_mediaPlayerProgressCallbackEnv, global, callback, 4, args, &result);
+        });
+    }
+
+    napi_value result;
+    napi_create_string_utf8(env, "mediaplayer callback set", 24, &result);
+    return result;
+}
 
 // todo 原有辅助函数
 static napi_value Add(napi_env env, napi_callback_info info) {
@@ -532,7 +787,6 @@ static napi_value Add(napi_env env, napi_callback_info info) {
     return sum;
 }
 
-
 // todo 模块注册
 EXTERN_C_START
 static napi_value Init(napi_env env, napi_value exports) {
@@ -550,6 +804,16 @@ static napi_value Init(napi_env env, napi_value exports) {
         {"videoDecoderGetPosition", nullptr, VideoDecoderGetPosition, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"videoDecoderSeek", nullptr, VideoDecoderSeek, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"videoDecoderSetProgressCallback", nullptr, VideoDecoderSetProgressCallback, nullptr, nullptr, nullptr, napi_default, nullptr},
+        // todo MediaPlayer 接口（新增）
+        {"mediaPlayerStart", nullptr, MediaPlayerStart, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"mediaPlayerPause", nullptr, MediaPlayerPause, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"mediaPlayerResume", nullptr, MediaPlayerResume, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"mediaPlayerStop", nullptr, MediaPlayerStop, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"mediaPlayerGetDuration", nullptr, MediaPlayerGetDuration, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"mediaPlayerGetPosition", nullptr, MediaPlayerGetPosition, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"mediaPlayerSeek", nullptr, MediaPlayerSeek, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"mediaPlayerHasAudio", nullptr, MediaPlayerHasAudio, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"mediaPlayerSetProgressCallback", nullptr, MediaPlayerSetProgressCallback, nullptr, nullptr, nullptr, napi_default, nullptr},
         // todo 原有接口
         {"add", nullptr, Add, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"imageDecode", nullptr, CreatePixelMap, nullptr, nullptr, nullptr, napi_default, nullptr},
@@ -560,7 +824,7 @@ static napi_value Init(napi_env env, napi_value exports) {
 }
 EXTERN_C_END
 
-// 定义一个静态的 N-API 模块结构体变量
+// todo 定义一个静态的 N-API 模块结构体变量
 static napi_module demoModule = {
     .nm_version = 1,        // N-API 模块版本号，固定用 1 保证兼容性
     .nm_flags = 0,          // 模块标志位，0 表示无特殊配置
