@@ -17,7 +17,7 @@ public:
     ~AudioSyncEngine() = default;
 
     // 每次进度回调时调用，传入当前音视频位置（毫秒）
-    void OnProgress(int64_t videoPositionMs, int64_t audioPositionMs);
+    void OnProgress(int64_t videoPositionMs, int64_t audioPositionMs); 
 
     // 获取当前视频调整建议
     Adjustment GetVideoAdjustment() const;
