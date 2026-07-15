@@ -208,18 +208,36 @@ void VideoDecoder::Seek(int64_t positionMs) {
         return;
     }
 
-    int64_t seekTimeUs = positionMs * 1000;  // 毫秒转微秒
-    OH_AVSeekMode seekMode = SEEK_MODE_CLOSEST_SYNC;  // 跳转到最近的关键帧
+    // 1. 清空全局输入队列，避免 DecodeLoop 处理旧的 buffer
+    {
+        std::lock_guard<std::mutex> lock(g_inputMutex);
+        while (!g_inputQueue.empty()) {
+            g_inputQueue.pop();
+        }
+    }
 
+    // 2. 停止解码器，清空内部缓冲
+    if (decoder_) {
+        OH_VideoDecoder_Stop(decoder_);
+        OH_VideoDecoder_Prepare(decoder_);
+        OH_VideoDecoder_Start(decoder_);
+    }
+
+    // 3. 移动解复用器到目标位置
+    int64_t seekTimeUs = positionMs * 1000;
+    OH_AVSeekMode seekMode = SEEK_MODE_CLOSEST_SYNC;
     OH_AVErrCode ret = OH_AVDemuxer_SeekToTime(demuxer_, seekTimeUs, seekMode);
     if (ret != AV_ERR_OK) {
         LOGE("查找失败：%{public} d", ret);
         return;
     }
 
-    // todo 更新当前位置
+    // 4. 更新当前位置
     currentPositionUs_.store(seekTimeUs, std::memory_order_relaxed);
     NotifyProgress();
+
+    // 5. 唤醒 DecodeLoop（如果正在等待）
+    g_inputCond.notify_all();
 
     LOGI("定位耗时：% lld 毫秒", (long long)positionMs);
 }

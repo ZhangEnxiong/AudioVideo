@@ -507,11 +507,7 @@ static napi_value VideoDecoderSetProgressCallback(napi_env env, napi_callback_in
     return result;
 }
 
-//
-// ============================================================
 // MediaPlayer NAPI 接口（音频功能已启用）
-// ============================================================
-
 // todo MediaPlayer 进度回调持久化引用
 static napi_ref g_mediaPlayerProgressCallbackRef = nullptr;
 static napi_env g_mediaPlayerProgressCallbackEnv = nullptr;

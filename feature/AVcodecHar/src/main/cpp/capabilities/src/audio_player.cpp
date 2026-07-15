@@ -182,6 +182,33 @@ void AudioPlayer::Resume() {
 
 void AudioPlayer::Seek(int64_t positionMs) {
     LOGI("AudioPlayer::Seek to %{public}lld ms", (long long)positionMs);
+
+    // 1. 停止音频解码器，清空内部缓冲
+    if (audioDecoder_) {
+        OH_AudioDecoder_Stop(audioDecoder_);
+        OH_AudioDecoder_Prepare(audioDecoder_);
+        OH_AudioDecoder_Start(audioDecoder_);
+    }
+
+    // 2. 重置 demuxer 到目标位置
+    if (demuxer_) {
+        int64_t seekTimeUs = positionMs * 1000;
+        OH_AVSeekMode seekMode = SEEK_MODE_CLOSEST_SYNC;
+        OH_AVErrCode ret = OH_AVDemuxer_SeekToTime(demuxer_, seekTimeUs, seekMode);
+        if (ret != AV_ERR_OK) {
+            LOGE("Audio seek failed: %{public}d", ret);
+        }
+    }
+
+    // 3. 清空 PCM 队列
+    {
+        std::lock_guard<std::mutex> lock(pcmQueueMutex_);
+        while (!pcmQueue_.empty()) {
+            pcmQueue_.pop();
+        }
+    }
+
+    // 4. 更新当前位置
     currentPositionUs_.store(positionMs * 1000, std::memory_order_relaxed);
 }
 

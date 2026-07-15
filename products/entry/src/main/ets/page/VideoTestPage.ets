@@ -1,7 +1,6 @@
 import { HMRouter, HMRouterMgr } from '@hadss/hmrouter';
 import { loginhar } from 'avcodechar';
 import { HMRouterConfig } from '../common/HMRouterConfig';
-
 // todo 视频解码器端到端测试页面：使用
 // todo  XComponent 创建渲染 surface，将 NativeWindow 传给 C++ VideoDecoder
 interface GeneratedTypeLiteralInterface_1 {
@@ -18,14 +17,15 @@ struct VideoTestPage {
   @State status: string = 'Ready';
   @State duration: number = 0;
   @State currentPosition: number = 0;
+  @State currentTime: number = 0;
+  @State isSeeking: boolean = false;
   @State playState: 'idle' | 'playing' | 'paused' = 'idle';
   private progressTimer: number = -1;
-  private isSeeking: boolean = false;
   private seekTimer: number = -1;
   private pendingSeekPosition: number = -1;
 
   // todo 测试视频地址
-  private testUri: string = 'http://flv4mp4.people.com.cn/videofile7/pvmsvideo/2025/3/12/ZongBianShi-NiuYong_3010ed5d20c3a6692e048e67af09204d.mp4';
+  private testUri: string = 'https://v2.cri.cn/211ef3d1-0e43-4c9a-8485-a5d9006de6cd/286401a0-4e98-4bfb-bde8-38b2e8cb7a51/video/9116be94-2ce2-43b8-8f52-c796cb679685.mp4';
 
   // todo 格式化时间显示（毫秒转 mm:ss）
   private formatTime(ms: number): string {
@@ -44,7 +44,10 @@ struct VideoTestPage {
     this.seekTimer = setTimeout(() => {
       if (this.pendingSeekPosition >= 0) {
         try {
+          // 暂停 -> seek -> 恢复，确保从目标位置继续播放
+          loginhar.mediaPlayerPause();
           loginhar.mediaPlayerSeek(Math.floor(this.pendingSeekPosition));
+          loginhar.mediaPlayerResume();
           console.info('MediaPlayer Seek executed: ' + this.pendingSeekPosition);
         } catch (e) {
           const errorMsg = String(e);
