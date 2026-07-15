@@ -6,7 +6,7 @@
   "author": "",
   "license": "",
   "dependencies": {
-    "avcodechar": "file:../../feature/AVcodecHar"
+    "utilshar": "file:../../common/utilsHar"
   }
 }
 

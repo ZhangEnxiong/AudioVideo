@@ -1,13 +1,29 @@
-import  { AxiosError, AxiosInstance, AxiosRequestConfig, AxiosResponse, InternalAxiosRequestConfig } from "@ohos/axios";
+import axios, { AxiosError, AxiosInstance, AxiosRequestConfig, AxiosResponse, InternalAxiosRequestConfig } from "@ohos/axios";
 import { AxiosConfig } from "./config/AxiosConfig";
+import { AxiosMetaData } from "./Model/AxiosMetaData";
 import { RefreshToken, Token } from "./Model/RefreshToken";
 import { Response } from "./Model/Response";
 
 export class AxiosUtil{
   private axiosInstance:AxiosInstance |undefined
   private flag:boolean = false
-  constructor(axiosInstance:AxiosInstance) {
-    this.axiosInstance = axiosInstance
+  constructor(axiosMetaData:AxiosMetaData) {
+    this.axiosInstance = this.initAxios(axiosMetaData)
+  }
+
+  private initAxios(axiosMetaData:AxiosMetaData){
+    if(!axiosMetaData){
+      console.error("axiosMetaData没有创建")
+      return
+    }
+    return axios.create({
+      baseURL:axiosMetaData.baseUrl,
+      method:axiosMetaData.method,
+      allowAbsoluteUrls:axiosMetaData.allowAbsoluteUrls,
+      timeout:axiosMetaData.timeOut,
+      connectTimeout:axiosMetaData.connectTimeOut,
+      readTimeout:axiosMetaData.readTimeOut
+    })
   }
 
   /**
@@ -144,5 +160,5 @@ export class AxiosUtil{
 
 export type{
   AxiosResponse,
-  AxiosError
+  AxiosError,
 }

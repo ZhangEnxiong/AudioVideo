@@ -2,7 +2,7 @@
 import { HMDefaultGlobalAnimator, HMNavigation, HMRouter, HMRouterMgr } from '@hadss/hmrouter';
 import { AttributeUpdater } from '@kit.ArkUI';
 import { HMRouterConfig } from '../common/HMRouterConfig';
-
+import "reflect-metadata"
 @Entry
 @Component
 struct Index {
