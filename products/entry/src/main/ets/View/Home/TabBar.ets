@@ -25,26 +25,38 @@ export function hotBar(index: TbaBarStateInterface) {
 }
 
 @Builder
-export function classifyBar(index: TbaBarStateInterface) {
+export function publishBar(index: TbaBarStateInterface) {
   Column({ space: 8 }) {
-    Image(index.currentIndex == 2 ? $r('app.media.ic_fenlei_clicked') : $r('app.media.ic_fenlei_not_clicked'))
+    Image(index.currentIndex == 2 ? $r('app.media.publish') : $r('app.media.publish'))
       .width(25)
       .height(25)
-    Text($r("app.string.home_bar_classify"))
+    Text($r("app.string.home_bar_publish"))
       .fontSize(14)
       .fontColor(index.currentIndex == 2 ? $r('app.color.blibli_clicked') : $r('app.color.blibli_not_clicked'))
   }.margin({ top: 10 })
 }
 
 @Builder
+export function classifyBar(index: TbaBarStateInterface) {
+  Column({ space: 8 }) {
+    Image(index.currentIndex == 3 ? $r('app.media.ic_fenlei_clicked') : $r('app.media.ic_fenlei_not_clicked'))
+      .width(25)
+      .height(25)
+    Text($r("app.string.home_bar_classify"))
+      .fontSize(14)
+      .fontColor(index.currentIndex == 3 ? $r('app.color.blibli_clicked') : $r('app.color.blibli_not_clicked'))
+  }.margin({ top: 10 })
+}
+
+@Builder
 export function myBar(index: TbaBarStateInterface) {
   Column({ space: 8 }) {
-    Image(index.currentIndex == 3 ? $r('app.media.ic_my_clicked') : $r('app.media.ic_my_not_clicked'))
+    Image(index.currentIndex == 4 ? $r('app.media.ic_my_clicked') : $r('app.media.ic_my_not_clicked'))
       .width(25)
       .height(25)
     Text($r("app.string.my_bar"))
       .fontSize(14)
-      .fontColor(index.currentIndex == 3 ? $r('app.color.blibli_clicked') : $r('app.color.blibli_not_clicked'))
+      .fontColor(index.currentIndex == 4 ? $r('app.color.blibli_clicked') : $r('app.color.blibli_not_clicked'))
   }.margin({ top: 10 })
 }
 
