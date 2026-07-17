@@ -45,21 +45,30 @@ export struct VideoUpload {
     })
   }
 
-  // todo 视频预览区域
+  // 视频预览区域
   @Builder
   buildVideoPreview() {
     Column({ space: 8 }) {
-      // 视频缩略图预览
+      // 视频预览播放器
       Stack() {
-        // 此处可替换为视频帧缩略图
-        Column()
-          .width('100%')
-          .height(180)
-          .backgroundColor('#000000')
-          .borderRadius(12)
+        // 使用Video组件预览视频
+        if (this.videoInfo !== null) {
+          Video({
+            src: this.videoInfo.uri,
+            previewUri: this.videoInfo.uri,
+            controller: new VideoController()
+          })
+            .width('100%')
+            .height(180)
+            .objectFit(ImageFit.Contain)
+            .controls(true)
+            .autoPlay(false)
+            .borderRadius(12)
+            .backgroundColor('#000000')
+        }
 
         // 时长标签
-        if (this.videoInfo !== null) {
+        if (this.videoInfo !== null && this.videoInfo.duration > 0) {
           Text(this.formatDuration(this.videoInfo.duration))
             .fontSize(12)
             .fontColor('#FFFFFF')
@@ -129,17 +138,25 @@ export struct VideoUpload {
     }
   }
 
-  // todo 获取视频详细信息
+  // 获取视频详细信息
   async getVideoInfo(uri: string): Promise<VideoFileInfo> {
-    // 通过 photoAccessHelper.getAssets 获取视频属性
-    // 此处简化处理，实际需调用 PhotoAsset.get 读取 DURATION、SIZE 等字段
-    const info: VideoFileInfo = {
+    // 由于获取视频元数据较复杂，暂时返回基本信息
+    // 文件大小和时长可以在Video组件加载后获取
+    return {
       uri: uri,
-      displayName: uri.substring(uri.lastIndexOf('/') + 1),
-      duration: 0,   // 实际从 PhotoAsset 读取
-      size: 0        // 实际从 PhotoAsset 读取
+      displayName: this.extractFileName(uri),
+      duration: 0,  // 可通过Video组件的onPrepared回调获取
+      size: 0       // 可通过fileio API获取
     }
-    return info
+  }
+
+  // 从URI中提取文件名
+  extractFileName(uri: string): string {
+    const lastSlash = uri.lastIndexOf('/')
+    if (lastSlash !== -1 && lastSlash < uri.length - 1) {
+      return uri.substring(lastSlash + 1)
+    }
+    return 'video.mp4'
   }
 
   // todo 格式化时长

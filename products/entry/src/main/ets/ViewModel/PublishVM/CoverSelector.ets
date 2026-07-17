@@ -50,25 +50,47 @@ export struct CoverSelector {
     }
   }
 
-  // todo 自定义封面选择入口
+  // 自定义封面选择入口
   @Builder
   buildCustomCoverPicker() {
-    Column() {
-      Image($r('app.media.startIcon'))
-        .width(28)
-        .height(28)
-        .fillColor('#999999')
-      Text('自定义')
-        .fontSize(10)
-        .fontColor('#999999')
+    Stack() {
+      // 如果已选择自定义封面，显示封面图片
+      if (this.coverInfo !== null && !this.coverInfo.isFromVideo) {
+        Image(this.coverInfo.uri)
+          .width(80)
+          .height(100)
+          .borderRadius(8)
+          .objectFit(ImageFit.Cover)
+      } else {
+        // 未选择时显示占位图标
+        Column() {
+          Image($r('app.media.startIcon'))
+            .width(28)
+            .height(28)
+            .fillColor('#999999')
+          Text('自定义')
+            .fontSize(10)
+            .fontColor('#999999')
+        }
+        .width(80)
+        .height(100)
+        .borderWidth(1)
+        .borderStyle(BorderStyle.Dashed)
+        .borderColor('#CCCCCC')
+        .borderRadius(8)
+        .justifyContent(FlexAlign.Center)
+      }
+
+      // 选中状态边框
+      if (this.coverInfo !== null && !this.coverInfo.isFromVideo) {
+        Column()
+          .width(80)
+          .height(100)
+          .borderWidth(2)
+          .borderColor('#007DFF')
+          .borderRadius(8)
+      }
     }
-    .width(80)
-    .height(100)
-    .borderWidth(1)
-    .borderStyle(BorderStyle.Dashed)
-    .borderColor('#CCCCCC')
-    .borderRadius(8)
-    .justifyContent(FlexAlign.Center)
     .onClick(() => {
       this.selectCoverFromGallery()
     })

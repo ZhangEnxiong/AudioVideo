@@ -52,6 +52,13 @@ class DraftManagerClass {
     return parsed as DraftInfo[]
   }
 
+  // todo 获取指定草稿
+  async getDraft(draftId: string): Promise<DraftInfo | null> {
+    const drafts = await this.getAllDrafts()
+    const draft = drafts.find((d: DraftInfo) => d.id === draftId)
+    return draft || null
+  }
+
   // todo 删除草稿
   async deleteDraft(draftId: string): Promise<void> {
     const context: common.UIAbilityContext | null = AppStorage.get('abilityContext') as common.UIAbilityContext

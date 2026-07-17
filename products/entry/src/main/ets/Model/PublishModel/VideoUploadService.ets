@@ -2,106 +2,163 @@ import { common } from '@kit.AbilityKit'
 import { BusinessError } from '@kit.BasicServicesKit'
 import { request } from '@kit.BasicServicesKit'
 import { VideoFileInfo, UploadProgressInfo, UploadState } from './PublishModels'
+import { AxiosUtil, AxiosConfig } from 'utilshar'
+import { AxiosMetaData, METHOD } from 'utilshar'
+import { preferences } from '@kit.ArkData'
 
 class VideoUploadServiceClass {
-  // todo 上传视频文件
-  async upload(
-    videoInfo: VideoFileInfo,
-    context: common.UIAbilityContext,
-    onProgress: (info: UploadProgressInfo) => void
-  ): Promise<void> {
-    const uploadUrl: string = 'https://your-server.com/api/video/upload'
-    const cacheDir: string = context.cacheDir
+  private axios: AxiosUtil | null = null
 
-    // 构建上传表单数据
-
-    const attachments: request.agent.FormItem[] = [
-      {
-        name: 'video',
-        value: [
-          {
-            filename: videoInfo.displayName,
-            path: videoInfo.uri
-          }
-        ]
-      }
-    ]
-
-    // 上传配置
-    const config: request.agent.Config = {
-      action: request.agent.Action.UPLOAD,
-      url: uploadUrl,
-      mode: request.agent.Mode.FOREGROUND,
-      overwrite: true,
-      method: 'POST',
-      headers: {
-        'Content-Type': 'multipart/form-data'
-      },
-      data: attachments
+  private initAxios(): AxiosUtil {
+    if (!this.axios) {
+      const metaData: AxiosMetaData = new AxiosMetaData(
+        AxiosConfig.BASE_URL,
+        METHOD.POST,
+        AxiosConfig.ALLOW_ABSOLUTE_URLS,
+        AxiosConfig.TIME_OUT,
+        AxiosConfig.CONNECT_TIME_OUT,
+        AxiosConfig.READ_TIME_OUT
+      )
+      this.axios = new AxiosUtil(metaData)
+      this.axios.initInterceptor()
     }
+    return this.axios
+  }
 
-    let taskRemoved: boolean = false
-
+  /**
+   * 获取存储的 token
+   */
+  private async getToken(context: common.UIAbilityContext): Promise<string> {
     try {
-      const task: request.agent.Task = await request.agent.create(context, config)
-
-      // 监听上传进度
-      task.on('progress', (progress: request.agent.Progress) => {
-        const totalSize: number = progress.sizes[0] > 0 ? progress.sizes[0] : 1
-        const percent: number = Math.floor((progress.processed / totalSize) * 100)
-        const info: UploadProgressInfo = {
-          state: UploadState.UPLOADING,
-          progress: percent,
-          uploadedBytes: progress.processed,
-          totalBytes: totalSize
-        }
-        onProgress(info)
-      })
-
-      // 监听上传完成
-      task.on('completed', () => {
-        const info: UploadProgressInfo = {
-          state: UploadState.SUCCESS,
-          progress: 100,
-          uploadedBytes: 0,
-          totalBytes: 0
-        }
-        onProgress(info)
-        // 释放任务
-        request.agent.remove(task.tid)
-        taskRemoved = true
-      })
-
-      // 监听上传失败
-      task.on('failed', (err) => {
-        const info: UploadProgressInfo = {
-          state: UploadState.FAILED,
-          progress: 0,
-          uploadedBytes: 0,
-          totalBytes: 0
-        }
-        onProgress(info)
-        request.agent.remove(task.tid)
-        taskRemoved = true
-      })
-
-      // 启动上传任务
-      await task.start()
+      const dataPreferences = preferences.getPreferencesSync(context, { name: 'user_prefs' })
+      const token = dataPreferences.getSync('token', '') as string
+      return token
     } catch (error) {
-      // 如果还没收到 failed 事件，这里补发
-      if (!taskRemoved) {
-        const err: BusinessError = error as BusinessError
-        console.error(`创建上传任务失败: code=${err.code}, message=${err.message}`)
-        onProgress({
-          state: UploadState.FAILED,
-          progress: 0,
-          uploadedBytes: 0,
-          totalBytes: 0
-        })
-      }
+      console.error('获取token失败:', error)
+      return ''
     }
   }
+
+  /**
+   * 验证自定义标签（每个标签不超过7个汉字）
+   */
+  private validateCustomTags(tags: string[]): boolean {
+    return tags.every(tag => {
+      const chineseCharCount = (tag.match(/[一-龥]/g) || []).length
+      return chineseCharCount <= 7
+    })
+  }
+
+  /**
+   * 上传视频文件并提交发布数据（一次性完成）
+   */
+  async uploadVideoFile(
+    videoInfo: VideoFileInfo,
+    context: common.UIAbilityContext,
+    title: string,
+    description: string,
+    categoryId: number,
+    customTags: string[],
+    coverUrl?: string,
+    qualities: string = '720',
+    onProgress?: (info: UploadProgressInfo) => void
+  ): Promise<number> {
+    // 验证自定义标签
+    if (!this.validateCustomTags(customTags)) {
+      const error = new Error('自定义标签不能超过7个汉字')
+      throw error
+    }
+
+    // 获取 token
+    const token = await this.getToken(context)
+    if (!token) {
+      const error = new Error('未找到用户认证信息，请先登录')
+      throw error
+    }
+
+    // 构建上传 URL，带上所有必需的 query 参数
+    let uploadUrl = `${AxiosConfig.BASE_URL}${AxiosConfig.VIDEO_UPLOAD}?title=${encodeURIComponent(title)}&description=${encodeURIComponent(description)}&categoryId=${categoryId}&qualities=${qualities}`
+
+    // 添加自定义标签（如果有）
+    if (customTags && customTags.length > 0) {
+      uploadUrl += `&customTags=${encodeURIComponent(customTags.join(','))}`
+    }
+
+    // 添加封面URL（如果有）
+    if (coverUrl) {
+      uploadUrl += `&coverUrl=${encodeURIComponent(coverUrl)}`
+    }
+
+    // 使用 request.uploadFile 方法上传
+    const uploadTask: request.UploadTask = await request.uploadFile(context, {
+      url: uploadUrl,
+      method: 'POST',
+      header: {
+        'Content-Type': 'multipart/form-data',
+        'Authorization': `Bearer ${token}`
+      },
+      files: [
+        {
+          filename: videoInfo.displayName,
+          name: 'file',
+          uri: videoInfo.uri,
+          type: 'video'
+        }
+      ],
+      data: []
+    })
+
+    return new Promise<number>((resolve, reject) => {
+      uploadTask.on('progress', (uploadedSize: number, totalSize: number) => {
+        if (onProgress) {
+          const percent = totalSize > 0 ? Math.floor((uploadedSize / totalSize) * 100) : 0
+          const info: UploadProgressInfo = {
+            state: UploadState.UPLOADING,
+            progress: percent,
+            uploadedBytes: uploadedSize,
+            totalBytes: totalSize
+          }
+          onProgress(info)
+        }
+      })
+
+      uploadTask.on('headerReceive', () => {
+        console.info('开始接收响应头')
+      })
+
+      uploadTask.on('complete', (results: Array<request.TaskState>) => {
+        if (onProgress) {
+          const info: UploadProgressInfo = {
+            state: UploadState.SUCCESS,
+            progress: 100,
+            uploadedBytes: 0,
+            totalBytes: 0
+          }
+          onProgress(info)
+        }
+
+        // 上传成功，返回 0 表示成功
+        // request.uploadFile 的 complete 事件不提供响应体
+        resolve(0)
+      })
+
+      uploadTask.on('fail', (data: Array<request.TaskState>) => {
+        if (onProgress) {
+          const info: UploadProgressInfo = {
+            state: UploadState.FAILED,
+            progress: 0,
+            uploadedBytes: 0,
+            totalBytes: 0
+          }
+          onProgress(info)
+        }
+        const errorMsg = data && data.length > 0 ? `错误码: ${data[0].responseCode}` : '未知错误'
+        const error = new Error(`上传失败，${errorMsg}`)
+        reject(error)
+      })
+    })
+  }
+
 }
 
-// 导出单例
 export const VideoUploadService: VideoUploadServiceClass = new VideoUploadServiceClass()

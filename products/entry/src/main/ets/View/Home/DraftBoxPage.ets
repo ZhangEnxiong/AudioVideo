@@ -179,11 +179,12 @@ export struct DraftBoxPage {
   }
 
   editDraft(draft: DraftInfo): void {
-    // TODO: 跳转到发布页面并加载草稿数据
-    // 需要通过路由传递草稿ID或直接传递草稿对象
+    // 通过 AppStorage 传递草稿ID
+    AppStorage.setOrCreate('editingDraftId', draft.id)
+
+    // 跳转到发布页面
     HMRouterMgr.push({
-      pageUrl: HMRouterConfig.PUBLISH_PAGE,
-      param: { draftId: draft.id }
+      pageUrl: HMRouterConfig.PUBLISH_PAGE
     })
   }
 

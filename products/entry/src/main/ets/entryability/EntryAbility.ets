@@ -12,6 +12,8 @@ export default class EntryAbility extends UIAbility {
     } catch (err) {
       hilog.error(DOMAIN, 'testTag', 'Failed to set colorMode. Cause: %{public}s', JSON.stringify(err));
     }
+    // 将 abilityContext 存入 AppStorage，供页面组件使用
+    AppStorage.setOrCreate('abilityContext', this.context);
     HMRouterMgr.openLog("INFO")
     HMRouterMgr.init({
       context: this.context

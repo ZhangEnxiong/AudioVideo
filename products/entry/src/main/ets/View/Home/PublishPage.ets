@@ -20,7 +20,6 @@ import {
 @HMRouter({ pageUrl: HMRouterConfig.PUBLISH_PAGE })
 @Component
 export  struct PublishPage {
-  // todo 页面状态
   @State videoInfo: VideoFileInfo | null = null
   @State coverInfo: CoverInfo | null = null
   @State formData: PublishFormData = this.initFormData()
@@ -32,9 +31,9 @@ export  struct PublishPage {
   }
   @State isSavingDraft: boolean = false
   @State isPublishing: boolean = false
+  @State currentDraftId: string = ''
   private context: common.UIAbilityContext | null = null
 
-  //todo  初始化表单数据
   initFormData(): PublishFormData {
     return {
       title: '',
@@ -47,11 +46,35 @@ export  struct PublishPage {
     }
   }
 
-  aboutToAppear(): void {
+  async aboutToAppear(): Promise<void> {
     try {
       this.context = AppStorage.get('abilityContext') as common.UIAbilityContext
     } catch (_) {
       this.context = null
+    }
+
+    // 检查是否从草稿箱进入编辑模式
+    const editingDraftId = AppStorage.get<string>('editingDraftId')
+    if (editingDraftId) {
+      this.currentDraftId = editingDraftId
+      await this.loadDraft(this.currentDraftId)
+      // 清除临时存储的草稿ID
+      AppStorage.delete('editingDraftId')
+    }
+  }
+
+  // 加载草稿数据
+  async loadDraft(draftId: string): Promise<void> {
+    try {
+      const draft: DraftInfo | null = await DraftManager.getDraft(draftId)
+      if (draft) {
+        this.videoInfo = draft.videoInfo
+        this.coverInfo = draft.coverInfo
+        this.formData = draft.formData
+        console.info(`成功加载草稿: ${draftId}`)
+      }
+    } catch (error) {
+      console.error(`加载草稿失败: ${(error as Error).message}`)
     }
   }
 
@@ -105,15 +128,15 @@ export  struct PublishPage {
     .height('100%')
   }
 
-  // todo 顶部导航栏
+  // 顶部导航栏
   @Builder
   buildNavBar() {
     Row() {
-      Text('取消')
-        .fontSize(16)
-        .onClick(() => {
-          HMRouterMgr.pop()
-        })
+      // Text('取消')
+      //   .fontSize(16)
+      //   .onClick(() => {
+      //     HMRouterMgr.pop()
+      //   })
 
       Text('发布视频')
         .fontSize(18)
@@ -131,7 +154,7 @@ export  struct PublishPage {
     .padding({ left: 16, right: 16 })
   }
 
-  // todo 底部操作栏
+  // 底部操作栏
   @Builder
   buildBottomBar() {
     Row({ space: 12 }) {
@@ -159,31 +182,54 @@ export  struct PublishPage {
     .padding(16)
   }
 
-  // todo 判断是否可以发布
+  // 判断是否可以发布
   canPublish(): boolean {
     return this.videoInfo !== null &&
       this.formData.title.length > 0 &&
       this.formData.tags.length > 0
   }
 
-  // todo 保存到草稿箱
+  // 保存到草稿箱
   async saveToDraft(): Promise<void> {
     if (this.videoInfo === null) {
       return
     }
     this.isSavingDraft = true
+
+    // 如果是编辑已有草稿，保留原ID和创建时间
+    let draftId = this.currentDraftId
+    let createdAt = Date.now()
+
+    if (this.currentDraftId) {
+      // 编辑已有草稿，获取原创建时间
+      try {
+        const existingDraft = await DraftManager.getDraft(this.currentDraftId)
+        if (existingDraft) {
+          createdAt = existingDraft.createdAt
+        }
+      } catch (error) {
+        console.error('获取原草稿信息失败:', error)
+      }
+    } else {
+      // 新建草稿，生成新ID
+      draftId = `draft_${Date.now()}`
+      this.currentDraftId = draftId
+    }
+
     const draft: DraftInfo = {
-      id: `draft_${Date.now()}`,
+      id: draftId,
       formData: this.formData,
       videoInfo: this.videoInfo,
       coverInfo: this.coverInfo ?? { uri: '', isFromVideo: false },
-      createdAt: Date.now(),
+      createdAt: createdAt,
       updatedAt: Date.now()
     }
-    // todo 调用草稿箱存储逻辑（Preferences 或数据库）
+
     try {
       await DraftManager.saveDraft(draft)
-      this.getUIContext().getPromptAction().showToast({ message: '已保存到草稿箱' })
+      this.getUIContext().getPromptAction().showToast({
+        message: this.currentDraftId === draftId ? '草稿已更新' : '已保存到草稿箱'
+      })
     } catch (error) {
       console.error(`保存草稿失败: ${(error as Error).message}`)
       this.getUIContext().getPromptAction().showToast({ message: '保存草稿失败' })
@@ -192,11 +238,22 @@ export  struct PublishPage {
     }
   }
 
-  // todo 发布视频
+  // 发布视频
   async publishVideo(): Promise<void> {
     if (this.videoInfo === null || this.context === null) {
       return
     }
+
+    // 验证必填项
+    if (!this.formData.title || this.formData.title.trim().length === 0) {
+      this.getUIContext().getPromptAction().showToast({ message: '请输入视频标题' })
+      return
+    }
+    if (!this.formData.description || this.formData.description.trim().length === 0) {
+      this.getUIContext().getPromptAction().showToast({ message: '请输入视频描述' })
+      return
+    }
+
     this.isPublishing = true
     this.uploadProgress = {
       state: UploadState.UPLOADING,
@@ -206,24 +263,43 @@ export  struct PublishPage {
     }
 
     try {
-      // todo 1. 先上传视频文件
-      await VideoUploadService.upload(
+      // 将前端标签名称转换为后端需要的自定义标签
+      const tagNames: string[] = this.formData.tags.map(tagId => {
+        // 从 tag_ 前缀中提取标签名称
+        return tagId.replace('tag_', '')
+      })
+
+      // 分类 ID 默认为 1，后续可从配置或接口获取
+      const categoryId: number = 1
+
+      // 一次性上传视频文件并提交发布数据
+      // 注意：不传 coverUrl，让后端自动截取视频第1秒作为封面
+      const videoId = await VideoUploadService.uploadVideoFile(
         this.videoInfo,
         this.context,
+        this.formData.title,
+        this.formData.description,
+        categoryId,
+        tagNames,
+        undefined, // coverUrl 暂不传，使用后端自动生成
+        '720',
         (progressInfo: UploadProgressInfo) => {
           this.uploadProgress = progressInfo
         }
       )
 
-      // todo 2. 上传成功后提交发布信息
-      if (this.uploadProgress.state === UploadState.SUCCESS) {
-        // TODO: 实现 PublishService.submit(this.formData)
-        this.getUIContext().getPromptAction().showToast({ message: '发布成功' })
-        HMRouterMgr.pop()
+      if (this.uploadProgress.state !== UploadState.SUCCESS) {
+        throw new Error('视频上传失败')
       }
+
+      // 发布成功
+      console.info(`视频发布成功，ID: ${videoId}`)
+      this.getUIContext().getPromptAction().showToast({ message: '发布成功' })
+      HMRouterMgr.pop()
     } catch (error) {
-      console.error(`发布失败: ${(error as Error).message}`)
-      this.getUIContext().getPromptAction().showToast({ message: '发布失败，请重试' })
+      const errorMsg = (error as Error).message || '发布失败，请重试'
+      console.error(`发布失败: ${errorMsg}`)
+      this.getUIContext().getPromptAction().showToast({ message: errorMsg })
     } finally {
       this.isPublishing = false
     }
