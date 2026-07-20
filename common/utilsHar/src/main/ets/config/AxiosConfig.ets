@@ -1,6 +1,6 @@
 export class AxiosConfig {
   // 后端 API 基础地址
-  static readonly BASE_URL: string = "http://www.yzh0201.top"
+  static readonly BASE_URL: string = "http://baobab.kaiyanapp.com"
   // 允许绝对 URL
   static readonly ALLOW_ABSOLUTE_URLS: boolean = false
   // 请求超时时间
