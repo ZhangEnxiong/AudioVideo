@@ -1,7 +1,7 @@
 export {getLog} from './src/main/ets/FaultReport'
 export {AxiosUtil} from './src/main/ets/AxiosUtil'
 export {BaseAxios} from './src/main/ets/BaseAxios'
-export {AxiosConfig} from './src/main/ets/config/AxiosConfig'
+export {AxiosConfig, METHOD} from './src/main/ets/config/AxiosConfig'
 export {AxiosMetaData} from './src/main/ets/Model/AxiosMetaData'
 export { RefreshToken, Token } from './src/main/ets/Model/RefreshToken'
 export { Fault, Faults } from './src/main/ets/Model/faults'

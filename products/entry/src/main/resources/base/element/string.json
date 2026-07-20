@@ -37,6 +37,10 @@
       "value": "关注"
     },
     {
+      "name": "home_bar_publish",
+      "value": "发布"
+    },
+    {
       "name": "home_bar_classify",
       "value": "分类"
     },
