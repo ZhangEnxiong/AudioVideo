@@ -9,6 +9,7 @@ import { JSON } from "@kit.ArkTS"
 import { FollowVM } from "../../ViewModel/FollowVM/FollowVM"
 import { FollowEntity } from "../../Model/FollowModel/Entity/FollowEntity"
 import { FollowDataSource } from "../../ViewModel/FollowVM/FollowDataSource"
+import { router } from "@kit.ArkUI"
 
 @Component
 export struct HomePage {
@@ -37,30 +38,57 @@ export struct HomePage {
     Column() {
       Row({ space: 15 }) {
         Image($r('app.media.startIcon')).width(40).height(40).borderRadius(20).clip(true)
-        Row() {
-          Image($r("app.media.ic_sousuo")).height(20).width(20)
-          TextInput()
-            .backgroundColor(Color.White)
-            .layoutWeight(1)
-            .borderRadius(0)
-            .padding(0)
-            .onChange((value) => {
-              if (value.length == 0) {
-                this.flage = false
-              } else {
-                this.flage = true
-              }
-            })
-          if (this.flage) {
-            Image($r("app.media.ic_quxiao")).height(20).width(20)
-          }
+        // Row() {
+        //   Image($r("app.media.ic_sousuo")).height(20).width(20)
+        //   TextInput()
+        //     .backgroundColor(Color.White)
+        //     .layoutWeight(1)
+        //     .borderRadius(0)
+        //     .padding(0)
+        //     .onChange((value) => {
+        //       if (value.length == 0) {
+        //         this.flage = false
+        //       } else {
+        //         this.flage = true
+        //       }
+        //     })
+        //   if (this.flage) {
+        //     Image($r("app.media.ic_quxiao")).height(20).width(20)
+        //   }
+        //
+        // }
+        // .width('60%')
+        // .height(35)
+        // .border({ width: 1.5, color: Color.Gray })
+        // .borderRadius(20)
+        // .padding({ left: 10, right: 10 })
+        Row({ space: 8 }) {
+          Row({ space: 6 }) {
+            Image($r('sys.media.ohos_ic_public_search_filled'))
+              .width(16)
+              .height(16)
+              .fillColor('#999999')
 
+            Text('搜索视频、作者、话题')
+              .fontSize(14)
+              .fontColor('#999999')
+              .layoutWeight(1)
+          }
+          .layoutWeight(1)
+          .height(36)
+          .borderRadius(18)
+          .backgroundColor('#F5F5F5')
+          .padding({ left: 12, right: 12 })
+          .onClick(() => {
+            router.pushUrl({
+              url: 'View/Home/SearchPage'
+            })
+          })
         }
-        .width('60%')
-        .height(35)
-        .border({ width: 1.5, color: Color.Gray })
-        .borderRadius(20)
-        .padding({ left: 10, right: 10 })
+        .width('100%')
+        .height(56)
+        .padding({ left: 16, right: 16 })
+        .backgroundColor('#FFFFFF')
       }
 
       Tabs() {
